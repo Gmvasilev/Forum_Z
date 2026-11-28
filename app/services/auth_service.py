@@ -273,15 +273,13 @@ def _prepare_password(password: str) -> bytes:
 
     
 
-def revoke_refresh_token(refresh_token: str) -> bool:
-    """Revoke a refresh token by its plaintext value.
+def revoke_refresh_token(user_id: int) -> bool:
+    """Revoke the refresh token for user.
 
-    Hashes the token and marks it revoked in the database.
     Returns whether a matching record was found and updated.
     Safe to call even if the token was already revoked or never existed.
     """
-    hashed_token = _hash_refresh_token(refresh_token)
-    return auth_repository.deactivate_refresh_token(hashed_token)
+    return auth_repository.deactivate_refresh_token(user_id)
     
     
 

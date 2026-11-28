@@ -1,12 +1,11 @@
 
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Cookie, Response, Request
-from fastapi.security import OAuth2PasswordRequestForm
 from models.user_models import UserLogin
 from services import auth_service
 from config import settings
-from routers.router_helpers import authenticate
 
+from routers.router_helpers import authenticate
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
 
@@ -15,18 +14,38 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
     detail="Invalid or expired session"
 )
 
+ALREADY_LOGGED_IN_HTTP_EXCEPTION = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="User is already logged in."
+)
+
 
 
 # -- Login --
 @auth_api_router.post("", status_code=status.HTTP_201_CREATED)
 def login(
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    response: Response
+    login_data: UserLogin,
+    response: Response,
+    user_data: dict | None = Depends(authenticate)
 ):
+    """
+        access_token ? yes => check user refresh_token_revoked(logged_out) ? no => 409 Conflict
+                                                                           ? yes => ignore
+                                                                           
+                     ? no => attempt login      
+                     
+    the existing browser session must be logged out before that browser can establish another login session.     
+    """
         
+    
+    if user_data is not None:
+        if not auth_service.is_user_logged_out(user_data["user_id"]):
+            raise ALREADY_LOGGED_IN_HTTP_EXCEPTION
+    
+    
     result = auth_service.login(
-        form_data.username,
-        form_data.password
+        login_data.username,
+        login_data.password
     )
     
     if result is None:
@@ -52,43 +71,26 @@ def login(
         httponly=True,
         samesite="lax",
         max_age=settings.refresh_token_expire_secconds
-        # path= "/api/sessions/current" # send the cookie only when this is the path
     )
     
     
     
-# -- Refresh Auth Token
-# @auth_api_router.post("/current", response_model = str)
-# def refresh_access_token(
-#     refresh_token: Annotated[str | None, Cookie()] = None
-# ):
-#     """Refresh the current authentication session."""
-    
-#     if refresh_token is None:
-#         raise UNATHORIZED_HTTP_EXCEPTION
-    
-#     access_token = auth_service.refresh(refresh_token)
-    
-#     if access_token is None:
-#         raise UNATHORIZED_HTTP_EXCEPTION
-    
-#     return {
-#         "access_token": access_token,
-#         "token_type": "bearer"
-#         }
-
-    
 # -- Logout --
-@auth_api_router.delete("/current", response_model=str)
+@auth_api_router.delete("/current", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
-    request: Request,
     response: Response,
-    refresh_token: Annotated[str | None, Cookie()] = None
+    user_data: dict | None = Depends(authenticate)
 ):
     """Deletes th"""
-    
-    # try set the refresh_token to revoked_true
+  
+  
+    #-- if user found
+    if user_data is not None:
+        auth_service.revoke_refresh_token(user_data.get("user_id"))
+        
+        
+    response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")
-    return "Logged out successfully"
+    return response
 
 

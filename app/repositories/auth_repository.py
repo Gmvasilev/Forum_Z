@@ -26,7 +26,7 @@ def activate_refresh_token(user_id: int, refresh_token_hash: str, expiration: da
     
 
     
-def deactivate_refresh_token(refresh_token_hash: str):
+def deactivate_refresh_token(user_id: int):
     """Returns whether the token(hash) was found and updated."""
     
     return update_query(
@@ -36,9 +36,10 @@ def deactivate_refresh_token(refresh_token_hash: str):
         SET
             is_revoked = TRUE
         WHERE
-            token_hash = ?
+            user_id = ?,
+            AND token_hash = ?
         """,
-        (refresh_token_hash, )
+        (user_id)
     )
     
     
