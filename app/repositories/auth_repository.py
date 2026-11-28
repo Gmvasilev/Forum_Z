@@ -69,4 +69,21 @@ def validate_refresh_token(user_id: int, refresh_token_hash: str, current_time: 
     return res[0] or None
     
     
+def is_refresh_token_revoked(user_id: int):
+    """Returns if the user's refresh_token has is_revoked set to True """
+    
+    return exists_query(
+        """
+        SELECT
+            1
+        FROM
+            refresh_tokens
+        WHERE
+            user_id = ?
+            AND is_revoked = TRUE
+        """,
+        (user_id, )
+    )
+    
+    
     

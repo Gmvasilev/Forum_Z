@@ -50,7 +50,7 @@ def login(username: str, password: str) -> tuple[str, str] | None:
     return (jwt_token, refresh_token)
 
 
-def validate_refresh_token(user_id: int, refresh_token):
+def validate_refresh_token(user_id: int, refresh_token) -> dict | None:
     """Validate refresh token and return fresh user data from the db."""
     
     hashed_refresh_token = _hash_refresh_token(refresh_token)
@@ -63,7 +63,44 @@ def validate_refresh_token(user_id: int, refresh_token):
     
     return _generate_jwt_payload(*res)
     
+    
+def is_user_logged_out(user_id: int):
+    """ Refresh token is_revoked == True => user logged out"""
+    return auth_repository.is_refresh_token_revoked(user_id)
 
+
+
+#-------------------------------------------------
+# -- Password ------------------------------------
+#-------------------------------------------------
+
+def hash_password(password: str) -> str:
+    """Hash a string password using SHA-256 pre-hashing and bcrypt."""
+    
+    prepared = _prepare_password(password)
+    salt = bcrypt.gensalt() # salt is contained in the hash
+    hashed = bcrypt.hashpw(prepared, salt)
+    return hashed.decode("utf-8")
+
+
+def _verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plaintext password against a stored bcrypt hash."""
+    
+    prepared = _prepare_password(plain_password)
+    return bcrypt.checkpw(
+        prepared, hashed_password.encode("utf-8")
+    )
+
+
+def _prepare_password(password: str) -> bytes:
+    """Return a Base64-encoded SHA-256 digest suitable for bcrypt."""
+    
+    raw_bytes = password.encode("utf-8") # convert password to bytes
+    digest = hashlib.sha256(raw_bytes).digest() # generate 256 bits / 8 = 32 raw bytes
+    return base64.b64encode(digest) # re-pack by 6 = 44 safe charecters
+
+
+    
 # def refresh(user_id: int, refresh_token: str) -> str | None:
 #     """Validate a refresh token and return a new access JWT.
 #     Or None."""
