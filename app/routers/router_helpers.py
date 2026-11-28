@@ -12,36 +12,9 @@ from config import settings
 
 
 
-"""
-How to define refresh token:
-
-    Create table refresh tokens with 1-1 relationship with user
-        user_id = Column(ForeignKey("users.id"), primary_key=True)
-        token_hash = Column(String(64), unique=True, nullable=False)
-        expires_at = Column(DateTime(timezone=True), nullable=False)
-        revoked = Column(Boolean, default=False)
-        
-        
-
-        
-    #2. Login
-    Generate jwt token
-    Generate refresh token 
-    save refresh token hash in db + expirity_date
-    set both cookies (when jwt expires , validate the refresh with the one in the db and issue new jwt for (10-15 mins))
-    
-    #3. Implement Logout
-    set revoked=True
-    delete both cookies
-    
-"""
-
-def authenticate(
-    request: Request,
-    response: Response
-) -> dict | None:
+def authenticate(request: Request, response: Response) -> dict | None:
     """Returns user_payload on success or None.
-    Attaches new acces_token when expired"""
+    Attaches new acces_token when it expires, based on refresh_token validity."""
     
     # -- Look for access_token --
     access_token = request.cookies.get("access_token")
@@ -86,6 +59,9 @@ def authenticate(
         return None
 
     return user_data
+
+
+
         
 
     

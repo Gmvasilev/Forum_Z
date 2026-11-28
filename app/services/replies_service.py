@@ -1,7 +1,7 @@
 # TODO: reply service (business logic)
-from app.models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
-from app.repositories import replies_repository
-from app.services import topics_service, users_service
+from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
+from repositories import replies_repository
+from services import topics_service, users_service
 
 
 def get_reply(reply_id: int) -> ReplyResponse | None:

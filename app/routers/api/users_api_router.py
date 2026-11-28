@@ -11,7 +11,7 @@ from fastapi import (
 
 from typing import Annotated
 from models.user_models import UserIn, UserOut
-from routers.dependencies import get_current_user
+from routers.router_helpers import get_current_user
 from services import users_service, auth_service
 
 

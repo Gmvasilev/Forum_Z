@@ -1,10 +1,11 @@
 
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status, Cookie, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Cookie, Response, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from models.user_models import UserLogin
 from services import auth_service
 from config import settings
+from routers.router_helpers import authenticate
 
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
@@ -80,6 +81,7 @@ def login(
 # -- Logout --
 @auth_api_router.delete("/current", response_model=str)
 def logout(
+    request: Request,
     response: Response,
     refresh_token: Annotated[str | None, Cookie()] = None
 ):

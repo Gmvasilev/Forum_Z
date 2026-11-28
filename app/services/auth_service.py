@@ -236,21 +236,15 @@ def _prepare_password(password: str) -> bytes:
 
     
 
-# def logout(refresh_token: str):
-    
-#     hashed_refresh_token = _hash_refresh_token(refresh_token)
-    
-    
-#     # 2. Find the refresh-token record by hash. extract[user_id, username, role, expires_at, revoked]
-#     #    If not found, return None.
-#     # 3. Check expiration and revocation.
-#     #    If invalid, return None.
-#     # 4. Retrieve the associated user.
-#     #    If not found, return None.
-#     # 5. Generate a new JWT using the user's claims.
-#     # 6. Return the new access JWT.
-    
-#     #TODO: set revoked=True in refresh_tokens table for the matching hashed_refresh_token
+def revoke_refresh_token(refresh_token: str) -> bool:
+    """Revoke a refresh token by its plaintext value.
+
+    Hashes the token and marks it revoked in the database.
+    Returns whether a matching record was found and updated.
+    Safe to call even if the token was already revoked or never existed.
+    """
+    hashed_token = _hash_refresh_token(refresh_token)
+    return auth_repository.deactivate_refresh_token(hashed_token)
     
     
 

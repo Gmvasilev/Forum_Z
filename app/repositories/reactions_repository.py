@@ -1,5 +1,5 @@
-from app.data.database import read_query,insert_query,update_query,delete_query
-from app.models.reactions import StoredReaction, ReactionType
+from data.database import read_query,insert_query,update_query,delete_query
+from models.reactions import StoredReaction, ReactionType
 
 
 def get_reaction(user_id: int, reply_id: int) -> StoredReaction | None:

@@ -1,6 +1,6 @@
 # TODO: reply repository (raw SQL)
 #Here is pure sql and return a result from sql cursor as a List of tuples with possiblity of minor modification
-from app.data.database import read_query,insert_query,update_query,delete_query
+from data.database import read_query,insert_query,update_query,delete_query
 
 def get_by_topic(topic_id: int):
     return read_query(
