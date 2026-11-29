@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status,HTTPException
 
 from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
 from routers.api.api_helpers import require_api_user
+from routers.dependencies import get_current_user
 from services import replies_service
 
 replies_api_router = APIRouter(prefix="/api", tags=["Replies"])
