@@ -14,6 +14,9 @@
 -- *************************************************
 -- ************ CREATE TABLE user_roles ************
 -- *************************************************
+CREATE DATABASE IF NOT EXISTS `forum_z_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci */;
+USE `forum_z_db`;
+
 
 CREATE TABLE user_roles(
 	user_role_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -61,7 +64,7 @@ CREATE TABLE users(
         NOT NULL,
 
     user_role_id INT UNSIGNED NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
     is_blocked BOOL NOT NULL DEFAULT FALSE,
     is_confirmed BOOL NOT NULL DEFAULT FALSE,
     is_deactivated BOOL NOT NULL DEFAULT FALSE,
@@ -132,7 +135,7 @@ CREATE TABLE topics(
 	author_id INT UNSIGNED NOT NULL,
 	category_id INT UNSIGNED NOT NULL,
 	best_reply_id INT UNSIGNED DEFAULT NULL,
-	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
 	
 	
 	PRIMARY KEY (topic_id),
@@ -163,7 +166,7 @@ CREATE TABLE replies(
     content TEXT(8192) NOT NULL,
     topic_id INT UNSIGNED NOT NULL,
     author_id INT UNSIGNED NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
 
     PRIMARY KEY (reply_id),
 
