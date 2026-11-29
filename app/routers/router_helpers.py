@@ -13,7 +13,7 @@ from config import settings
 
 
 def authenticate(request: Request, response: Response) -> dict | None:
-    """Returns user_payload on success or None.
+    """Returns user_data(user_id, username, role) on success or None.
     Attaches new acces_token when it expires, based on refresh_token validity."""
     
     # -- Look for access_token --
@@ -40,9 +40,12 @@ def authenticate(request: Request, response: Response) -> dict | None:
             return None                             
         
         # data for the same user freshly fetched from the db
-        synced_user_data  = auth_service.validate_refresh_token(user_data, refresh_token)
+        user_data_db  = auth_service.validate_refresh_token(user_data, refresh_token)
+
+        if user_data_db is None:
+            return None
         
-        new_access_token = auth_service.create_access_token(synced_user_data)
+        new_access_token = auth_service.create_access_token(user_data_db)
         
         # -- Attach new access_token 
         response.set_cookie(
@@ -53,7 +56,7 @@ def authenticate(request: Request, response: Response) -> dict | None:
             max_age=settings.access_token_expire_minutes
         )
         
-        return synced_user_data
+        return user_data_db
         
     except auth_errors.AccessTokenInvalidError:
         return None

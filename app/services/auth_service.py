@@ -37,11 +37,11 @@ def login(username: str, password: str) -> tuple[str, str] | None:
     
     # save token hash in db
     refresh_token_hash = _hash_refresh_token(refresh_token)
-    expires = _generate_token_expiration_date(
+    expires = _generate_utc_based_expiration_date(
         timedelta(seconds=settings.refresh_token_expire_secconds)
     )
     
-    auth_repository.activate_refresh_token(
+    auth_repository.grant_user_refresh_token(
         user_id,
         refresh_token_hash,
         expires
@@ -50,11 +50,12 @@ def login(username: str, password: str) -> tuple[str, str] | None:
     return (jwt_token, refresh_token)
 
 
-def validate_refresh_token(user_id: int, refresh_token) -> dict | None:
-    """Validate refresh token and return fresh user data from the db."""
+
+def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:
+    """Validate refresh token and return user data from the db."""
     
     hashed_refresh_token = _hash_refresh_token(refresh_token)
-    current_time = _generate_token_expiration_date(timedelta(0))
+    current_time = _generate_utc_based_expiration_date(timedelta(0))
     
     res = auth_repository.validate_refresh_token(user_id, hashed_refresh_token, current_time)
     
@@ -64,9 +65,9 @@ def validate_refresh_token(user_id: int, refresh_token) -> dict | None:
     return _generate_jwt_payload(*res)
     
     
-def is_user_logged_out(user_id: int):
+def is_user_logged_out(user_id: int) -> bool:
     """ Refresh token is_revoked == True => user logged out"""
-    return auth_repository.is_refresh_token_revoked(user_id)
+    return auth_repository.is_user_refresh_token_revoked(user_id)
 
 
 
@@ -123,6 +124,30 @@ def _prepare_password(password: str) -> bytes:
 # -- JWT token ----------------------------------
 #------------------------------------------------
 
+def create_access_token(payload_data: dict, expires_delta: timedelta | None = None) -> str:
+    """Create a JWT access token with the given payload data.\n
+    If expires_delta is ommited fallsback to .env - ACCESS_TOKEN_EXPIRE_MINUTES"""
+    
+    to_encode = payload_data.copy()
+    
+    if expires_delta is not None:
+        expire = _generate_utc_based_expiration_date(expires_delta)
+    else:
+        expire = _generate_utc_based_expiration_date(
+            timedelta(minutes=settings.access_token_expire_minutes)
+        )
+        
+    to_encode.update({"exp": expire})
+    
+    encoded_jwt = jwt.encode(
+        to_encode,
+        settings.secret_key,
+        algorithm=settings.algorithm
+    )
+    
+    return encoded_jwt
+
+
 def decode_access_token(token: str) -> dict:
     """Decode and validate a JWT access token.\n
     Raises AccessTokenExpiredError if token expired\n
@@ -163,29 +188,6 @@ def extract_payload_from_expired_token(token: str) -> dict:
     
     return payload
     
-    
-def create_access_token(payload_data: dict, expires_delta: timedelta | None = None) -> str:
-    """Create a JWT access token with the given payload data.\n
-    If expires_delta is ommited fallsback to .env - ACCESS_TOKEN_EXPIRE_MINUTES"""
-    
-    to_encode = payload_data.copy()
-    
-    if expires_delta is not None:
-        expire = _generate_token_expiration_date(expires_delta)
-    else:
-        expire = _generate_token_expiration_date(
-            timedelta(minutes=settings.access_token_expire_minutes)
-        )
-        
-    to_encode.update({"exp": expire})
-    
-    encoded_jwt = jwt.encode(
-        to_encode,
-        settings.secret_key,
-        algorithm=settings.algorithm
-    )
-    
-    return encoded_jwt
 
 def _generate_jwt_payload(user_id: int, username: str, user_role: str) -> dict[str, Any]:
     """Provide a single, discoverable place to define and review JWT claims."""
@@ -201,6 +203,15 @@ def _generate_jwt_payload(user_id: int, username: str, user_role: str) -> dict[s
 #------------------------------------------------
 # -- Refresh token ------------------------------
 #------------------------------------------------
+
+def revoke_refresh_token(user_id: int) -> bool:
+    """Revoke the refresh token for user.
+
+    Returns whether a matching record was found and updated.
+    Safe to call even if the token was already revoked or never existed.
+    """
+    return auth_repository.revoke_user_refresh_token(user_id)
+
 
 def _create_refresh_token() -> str:
     """Generate a cryptographically secure random refresh token."""
@@ -219,8 +230,9 @@ def _hash_refresh_token(token: str) -> str:
 # -- Tokens Common ------------------------------
 #------------------------------------------------
 
-def _generate_token_expiration_date(time: timedelta) -> datetime:
-    """Calculate the future UTC expiration datetime using a positive time offset."""
+def _generate_utc_based_expiration_date(time: timedelta) -> datetime:
+    """ Calculates a future expiration date and time based on the current UTC time.
+    time: """
     return datetime.now(timezone.utc) + time
 
 
@@ -273,13 +285,7 @@ def _prepare_password(password: str) -> bytes:
 
     
 
-def revoke_refresh_token(user_id: int) -> bool:
-    """Revoke the refresh token for user.
 
-    Returns whether a matching record was found and updated.
-    Safe to call even if the token was already revoked or never existed.
-    """
-    return auth_repository.deactivate_refresh_token(user_id)
     
     
 
