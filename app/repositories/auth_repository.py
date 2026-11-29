@@ -7,7 +7,7 @@ from data.database import (
 from datetime import datetime
 
 
-def activate_refresh_token(user_id: int, refresh_token_hash: str, expiration: datetime) -> bool:
+def grant_user_refresh_token(user_id: int, refresh_token_hash: str, expiration: datetime) -> bool:
     """Returns wheter token singleton associated with user_id was found and updated."""
     
     return update_query(
@@ -26,7 +26,7 @@ def activate_refresh_token(user_id: int, refresh_token_hash: str, expiration: da
     
 
     
-def deactivate_refresh_token(user_id: int):
+def revoke_user_refresh_token(user_id: int):
     """Returns whether the token(hash) was found and updated."""
     
     return update_query(
@@ -36,10 +36,9 @@ def deactivate_refresh_token(user_id: int):
         SET
             is_revoked = TRUE
         WHERE
-            user_id = ?,
-            AND token_hash = ?
+            user_id = ?
         """,
-        (user_id)
+        (user_id, )
     )
     
     
@@ -64,13 +63,13 @@ def validate_refresh_token(user_id: int, refresh_token_hash: str, current_time: 
         AND r_t.expires_at > ?
         AND r_t.is_revoked = FALSE
         """,
-        (user_id, refresh_token_hash, current_time, )
+        (user_id, refresh_token_hash, current_time)
     )
     
     return res[0] or None
     
     
-def is_refresh_token_revoked(user_id: int):
+def is_user_refresh_token_revoked(user_id: int):
     """Returns if the user's refresh_token has is_revoked set to True """
     
     return exists_query(
