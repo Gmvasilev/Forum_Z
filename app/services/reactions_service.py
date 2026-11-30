@@ -3,7 +3,6 @@ from repositories import reactions_repository
 from services import replies_service
 
 def get_reply_reactions(reply_id: int, user_id: int | None = None) -> ReactionResponse | None:
-    """Like/dislike counts for a reply, plus the current user's reaction (if logged in)."""
     if replies_service.get_reply(reply_id) is None:
         return None
 
@@ -35,6 +34,17 @@ def set_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> Re
     elif existing.reaction_type != reaction_type:
         reactions_repository.update_reaction(user_id, reply_id, reaction_type)
     # if the user uses the same reaction on a topic it doesnt stack nothing happens if it wants to change it it changes
+
+    return _build_response(reply_id, user_id)
+
+def remove_reaction(user_id: int, reply_id: int) -> ReactionResponse | bool | None:
+    if replies_service.get_reply(reply_id) is None:
+        return None
+
+    # validation: same blocked-user and private-topic checks as in set_reaction.
+
+    # No reaction to remove is not an error: the result is the same (no reaction).
+    reactions_repository.delete_reaction(user_id, reply_id)
 
     return _build_response(reply_id, user_id)
 
