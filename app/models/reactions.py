@@ -6,7 +6,7 @@ class ReactionType(str, Enum):
     DISLIKE = "dislike"
 
     @classmethod
-    def from_db(cls, value: int) -> ReactionType:
+    def from_db(cls, value: int) -> 'ReactionType':
         if value == 1:
             return ReactionType.LIKE
         elif value == 0:
