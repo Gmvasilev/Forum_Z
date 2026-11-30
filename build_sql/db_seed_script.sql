@@ -13,6 +13,13 @@ INSERT IGNORE INTO `users` (`user_id`,`first_name`,`last_name`,`username`,`passw
   (4,'Nikolay','Georgiev','niki_g','$2b$12$Ie/HgItGhgdLNbRuCYfhUeQThqbKuWlkuyGqY5C.H0q51hz3uS.Lq','nikolay.georgiev@forumz.test',2,1),
   (5,'Elena','Dimitrova','elena_d','$2b$12$dVosn0tH06.8BDNY5fVDiOLTWZE7UpJAcCvNo6qQBHDwgh6JCu6uy','elena.dimitrova@forumz.test',2,1);
 
+INSERT INTO users(first_name,last_name,username,password_hash,email,user_role_id,is_deactivated)
+VALUES
+("pesho", "talpata", "myusername", "f7KzM9WxP3vL2qR5aabT8nD1sJ6hY4gC9mE2kX7pZ5wN8vB1uF3tA6rQ9xV4", "pesho_e_gotin@email", 2, 0),
+("goshko bradar", "talpata", "otherusername", "f7KzM9WxP3vL2qR5aabT8nD1sJ6hY4gC9mE2kX7pZ5wN8vB1uF3tA6rQ9xV4", "gosho@email", 2, 0),
+("sirieca", "manqka", "ubivamhora", "f7KzM9WxP3vL2qR5aabT8nD1sJ6hY4gC9mE2kX7pZ5wN8vB1uF3tA6rQ9xV4", "assasin@email", 2, 1)
+;
+
 INSERT IGNORE INTO `topics` (`topic_id`,`title`,`content`,`is_locked`,`is_private`,`author_id`,`category_id`,`created_at`) VALUES
   (1,'What are you playing this weekend?','Share what you are planning to play this weekend and why. I am trying to pick between a long RPG and something short.',0,0,2,1,'2026-11-01 10:00:00'),
   (2,'Game crashes on startup after the latest update','Since the last patch my game crashes to desktop right after the logo screen. Drivers are up to date and I already verified the game files.',0,0,3,2,'2026-11-03 18:30:00'),
