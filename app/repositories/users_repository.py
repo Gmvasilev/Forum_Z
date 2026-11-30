@@ -92,4 +92,15 @@ def get_user_by_username(username: str) -> tuple:
     print(user_row)
     
     return user_row[0]
+
+
+def get_status(user_id: int) -> bool:
+
+    result = read_query(
+        '''
+            SELECT u.is_blocked FROM users u
+            WHERE u.user_id = ?''',
+        (user_id,))
+
+    return bool(result)
     
