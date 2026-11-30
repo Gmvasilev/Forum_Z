@@ -29,7 +29,7 @@ class StoredReaction(BaseModel):
 
 class ReactionResponse(BaseModel):
     reply_id: int = Field(gt=0)
-    like_count: int = Field(gt=0)
-    dislike_count: int = Field(gt=0)
+    like_count: int = Field(ge=0)
+    dislike_count: int = Field(ge=0)
     current_user_reaction: ReactionRequest | None = None
 
