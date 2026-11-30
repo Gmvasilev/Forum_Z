@@ -7,7 +7,7 @@ from data.database import (
 from datetime import datetime
 
 
-def activate_refresh_token(user_id: int, refresh_token_hash: str, expiration: datetime) -> bool:
+def grant_user_refresh_token(user_id: int, refresh_token_hash: str, expiration: datetime) -> bool:
     """Returns wheter token singleton associated with user_id was found and updated."""
     
     return update_query(
@@ -26,7 +26,7 @@ def activate_refresh_token(user_id: int, refresh_token_hash: str, expiration: da
     
 
     
-def deactivate_refresh_token(refresh_token_hash: str):
+def revoke_user_refresh_token(user_id: int):
     """Returns whether the token(hash) was found and updated."""
     
     return update_query(
@@ -36,13 +36,13 @@ def deactivate_refresh_token(refresh_token_hash: str):
         SET
             is_revoked = TRUE
         WHERE
-            token_hash = ?
+            user_id = ?
         """,
-        (refresh_token_hash, )
+        (user_id, )
     )
     
     
-def validate_refresh_token(refresh_token_hash: str, current_time: datetime) -> tuple | None:
+def validate_refresh_token(user_id: int, refresh_token_hash: str, current_time: datetime) -> tuple | None:
     """Returns the user(id, username, role) if the token is valid, else None"""
     
     res = read_query(
@@ -58,14 +58,32 @@ def validate_refresh_token(refresh_token_hash: str, current_time: datetime) -> t
         JOIN
             user_roles u_r ON u.user_role_id = u_r.user_role_id
         WHERE
-            token_hash = ? 
-        AND expires_at > ?
-        AND is_revoked = FALSE
+            u.user_id = ?
+        AND r_t.token_hash = ? 
+        AND r_t.expires_at > ?
+        AND r_t.is_revoked = FALSE
         """,
-        (refresh_token_hash, current_time, )
+        (user_id, refresh_token_hash, current_time)
     )
     
     return res[0] or None
+    
+    
+def is_user_refresh_token_revoked(user_id: int):
+    """Returns if the user's refresh_token has is_revoked set to True """
+    
+    return exists_query(
+        """
+        SELECT
+            1
+        FROM
+            refresh_tokens
+        WHERE
+            user_id = ?
+            AND is_revoked = TRUE
+        """,
+        (user_id, )
+    )
     
     
     
