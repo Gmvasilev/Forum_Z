@@ -39,5 +39,5 @@ def update_reply(user_id: int , reply_id: int, data: ReplyResponse) -> ReplyResp
     if reply.author_id != user_id:
         return False
     #TODO: need to write a users_service.get_user check to see if user is blocked here
-    replies_repository.update_reply(reply_id)
+    replies_repository.update_reply(reply_id,data)
     return get_reply(reply_id)
