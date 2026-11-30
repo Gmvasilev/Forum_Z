@@ -22,7 +22,7 @@ def get_reaction(user_id: int, reply_id: int) -> StoredReaction | None:
 def create_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> int:
     return insert_query(
         '''INSERT INTO reactions (user_id,reply_id,reaction) VALUES (?,?,?)''',
-        (user_id, reply_id, reaction_type.value))
+        (user_id, reply_id, reaction_type.to_db()))
 
 
 def update_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> int:
