@@ -66,9 +66,9 @@ def insert(user_data: dict[str, Any]):
 
 
 
-def get_user_by_username(username: str) -> tuple:
+def get_active_user_by_username(username: str) -> tuple:
     """Returns (user_id, username, password_hash, user_role)\n
-        or None if NOT found."""
+        or None if NOT found or deactivated."""
     
     user_row = read_query(
         """
@@ -82,6 +82,7 @@ def get_user_by_username(username: str) -> tuple:
         JOIN
             user_roles u_r on u.user_role_id = u_r.user_role_id
         WHERE username = ?
+        AND is_deactivated = FALSE
         """, 
         (username, )
     )
