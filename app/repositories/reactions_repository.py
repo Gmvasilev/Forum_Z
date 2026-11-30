@@ -4,7 +4,7 @@ from models.reactions import StoredReaction, ReactionType
 
 def get_reaction(user_id: int, reply_id: int) -> StoredReaction | None:
     rows = read_query('''
-                      SELECT user_id, reply_id FROM reactions
+                      SELECT user_id, reply_id, reaction FROM reactions
                       WHERE user_id = ? and reply_id = ?''',
                       (user_id, reply_id))
 
