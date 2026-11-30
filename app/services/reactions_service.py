@@ -12,6 +12,32 @@ def get_reply_reactions(reply_id: int, user_id: int | None = None) -> ReactionRe
 
     return _build_response(reply_id, user_id)
 
+def set_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> ReactionResponse | bool | None:
+    
+    reply = replies_service.get_reply(reply_id)
+    if reply is None:
+        return None
+
+    # No self reactions
+    if reply.author_id == user_id:
+        return False
+
+    # validation: for blocked users to not be able to react to topics 
+
+    # validation: need function to validate if a topic is pravete cause if it is you cant react to it 
+
+    # validation: for locked topics to not be able to react to locked topics
+
+    existing = reactions_repository.get_reaction(user_id, reply_id)
+
+    if existing is None:
+        reactions_repository.create_reaction(user_id, reply_id, reaction_type)
+    elif existing.reaction_type != reaction_type:
+        reactions_repository.update_reaction(user_id, reply_id, reaction_type)
+    # if the user uses the same reaction on a topic it doesnt stack nothing happens if it wants to change it it changes
+
+    return _build_response(reply_id, user_id)
+
 def _build_response(reply_id: int, user_id: int | None) -> ReactionResponse:
     likes, dislikes = reactions_repository.counts_for_reply(reply_id)
 
