@@ -12,10 +12,15 @@ from fastapi import (
 from typing import Annotated
 from models.user_models import UserIn, UserOut
 from routers.router_helpers import authenticate
+from routers.api.api_helpers import register_api_exception_handlers
 from services import users_service, auth_service
 
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
+
+# Register shared API exception handlers once — applies to all endpoints
+# on this router. Web routers are not affected.
+register_api_exception_handlers(users_api_router)
 
 
 UNATHORIZED_HTTP_EXCEPTION = HTTPException(
@@ -29,13 +34,11 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
 # --- Create User ---
 @users_api_router.post("", response_model= UserOut)
 def register_user(new_user: UserIn):
-    
-    new_user.password = auth_service.hash_password(new_user.password.get_secret_value())
-    #todo try/except: DBError
+
+    new_user.password = auth_service.hash_password(
+        new_user.password.get_secret_value()
+    )
     return users_service.create(new_user)
-    
-    
-    
 
 # --- Search by username, email, or first name 
 @users_api_router.get("", response_model=list[UserOut])

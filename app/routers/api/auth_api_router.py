@@ -6,7 +6,12 @@ from services import auth_service
 from config import settings
 
 from routers.router_helpers import authenticate
+from routers.api.api_helpers import register_api_exception_handlers
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
+
+# Register shared API exception handlers once — applies to all endpoints
+# on this router. Web routers are not affected.
+register_api_exception_handlers(auth_api_router)
 
 
 UNATHORIZED_HTTP_EXCEPTION = HTTPException(
