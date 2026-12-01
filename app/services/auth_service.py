@@ -20,7 +20,7 @@ from exceptions import auth_errors
 def login(username: str, password: str) -> tuple[str, str] | None:
     """ Returns tuple(jwt_token, refresh_token) or None on fail"""
     
-    user_data = users_repository.get_user_by_username(username)
+    user_data = users_repository.get_active_user_by_username(username)
     
     if user_data is None:
         return None
@@ -65,6 +65,8 @@ def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:
     return _generate_jwt_payload(*res)
     
     
+    
+#--- User logged in ? ---
 def is_user_logged_out(user_id: int) -> bool:
     """ Refresh token is_revoked == True => user logged out"""
     return auth_repository.is_user_refresh_token_revoked(user_id)
@@ -237,53 +239,9 @@ def _generate_utc_based_expiration_date(time: timedelta) -> datetime:
 
 
 
-#-------------------------------------------------
-# -- Password ------------------------------------
-#-------------------------------------------------
-
-def hash_password(password: str) -> str:
-    """Hash a string password using SHA-256 pre-hashing and bcrypt."""
-    
-    prepared = _prepare_password(password)
-    salt = bcrypt.gensalt() # salt is contained in the hash
-    hashed = bcrypt.hashpw(prepared, salt)
-    return hashed.decode("utf-8")
-
-
-def _verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a plaintext password against a stored bcrypt hash."""
-    
-    prepared = _prepare_password(plain_password)
-    return bcrypt.checkpw(
-        prepared, hashed_password.encode("utf-8")
-    )
-
-
-def _prepare_password(password: str) -> bytes:
-    """Return a Base64-encoded SHA-256 digest suitable for bcrypt."""
-    
-    raw_bytes = password.encode("utf-8") # convert password to bytes
-    digest = hashlib.sha256(raw_bytes).digest() # generate 256 bits / 8 = 32 raw bytes
-    return base64.b64encode(digest) # re-pack by 6 = 44 safe charecters
-
 
     
 
-    
-
-
-
-
-
-
-
-
-
-#TODO put public methods on top after coding
-#hash_pas, decode, login, logout, refresh
-
-
-    
 
 
     

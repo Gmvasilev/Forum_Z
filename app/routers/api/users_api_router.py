@@ -23,29 +23,10 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
     detail="Invalid or expired session"
 )
 
-# # On registration
-# hashed_pw = hash_password(user_in.password.get_secret_value())
 
-# # On login
-# is_valid = verify_password(
-#     login_in.password.get_secret_value(),
-#     user_from_db.hashed_password,
-# )
-
-
-
-# # --- Show certain user Topics & Replies
-# @users_api_router.get("/{username}")
-# def 
-
-
-# ---------------------------------------------------------------------------
-# -- USER CRUD operations
-# ---------------------------------------------------------------------------
 
 
 # --- Create User ---
-# Try to insert and catch unique columns violation error
 @users_api_router.post("", response_model= UserOut)
 def register(new_user: UserIn):
     

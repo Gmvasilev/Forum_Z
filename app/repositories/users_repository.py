@@ -98,10 +98,31 @@ def get_active_user_by_username(username: str) -> tuple:
 def get_status(user_id: int) -> bool:
 
     result = read_query(
-        '''
-            SELECT u.is_blocked FROM users u
-            WHERE u.user_id = ?''',
-        (user_id,))
+        """
+        SELECT
+            u.is_blocked
+        FROM 
+            users u
+        WHERE 
+            u.user_id = ?
+        """,
+        (user_id,)
+    )
 
-    return bool(result)
+    return bool(result) #TODO: check this Pavel Shahov, i thinks its giving wrong result (Tsvetelin Istatkov)
+
+
+
+def count_active_users() -> int:
+    """"""
+    return read_query(
+        """
+        SELECT
+            COUNT(*) 
+        FROM
+            users
+        WHERE 
+            is_deactivated = FALSE;
+        """
+    )[0][0]
     

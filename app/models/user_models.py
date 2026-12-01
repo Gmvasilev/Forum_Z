@@ -82,11 +82,10 @@ PasswordLogin = Annotated[
 # ------------------------------------------------------------------------
 
 
-# --- Mixin class for multiple inheritance to achieve id as first attribute. ---
-
-
 class UserIdMixin(BaseModel):
+    """Mixin class for multiple inheritance to achieve id as first attribute."""
     user_id: PositiveId
+    
     
 class UserBase(BaseModel):
     first_name: FirstName

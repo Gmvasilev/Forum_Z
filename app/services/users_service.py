@@ -3,6 +3,9 @@ from repositories import users_repository
 
 
 
+def cnt_active_users() -> int:
+    return users_repository.count_active_users()
+
 
 
 def create(user: UserIn) -> UserOut:
