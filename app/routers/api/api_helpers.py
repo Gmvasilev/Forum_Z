@@ -31,6 +31,15 @@ def require_admin(user_data: dict | None = Depends(require_auth)):
         )
     
     
+def require_guest(
+    user_data: dict | None = Depends(authenticate)):
+    """ Raises HTTP_409_CONFLICT if user is authenticated"""
+
+    if user_data is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Already authenticated"
+        )
     
 
 def register_api_exception_handlers(router: APIRouter):
