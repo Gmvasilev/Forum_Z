@@ -11,7 +11,7 @@ from fastapi import (
 
 from typing import Annotated
 from models.user_models import UserIn, UserOut
-from routers.router_helpers import get_current_user
+from routers.router_helpers import authenticate
 from services import users_service, auth_service
 
 
@@ -28,7 +28,7 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
 
 # --- Create User ---
 @users_api_router.post("", response_model= UserOut)
-def register(new_user: UserIn):
+def register_user(new_user: UserIn):
     
     new_user.password = auth_service.hash_password(new_user.password.get_secret_value())
     #todo try/except: DBError
