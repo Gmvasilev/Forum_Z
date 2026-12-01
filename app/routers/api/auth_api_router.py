@@ -6,7 +6,7 @@ from services import auth_service
 from config import settings
 
 from routers.router_helpers import authenticate
-from routers.api.api_helpers import register_api_exception_handlers
+from routers.api.api_helpers import register_api_exception_handlers, require_guest
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
 # Register shared API exception handlers once — applies to all endpoints
@@ -19,10 +19,6 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
     detail="Invalid or expired session"
 )
 
-ALREADY_LOGGED_IN_HTTP_EXCEPTION = HTTPException(
-    status_code=status.HTTP_409_CONFLICT,
-    detail="User is already logged in."
-)
 
 
 
@@ -31,22 +27,8 @@ ALREADY_LOGGED_IN_HTTP_EXCEPTION = HTTPException(
 def login(
     login_data: UserLogin,
     response: Response,
-    user_data: dict | None = Depends(authenticate)
+    user_data: dict | None = Depends(require_guest)
 ):
-    """
-        access_token ? yes => check user refresh_token_revoked(logged_out) ? no => 409 Conflict
-                                                                           ? yes => ignore
-                                                                           
-                     ? no => attempt login      
-                     
-    the existing browser session must be logged out before that browser can establish another login session.     
-    """
-        
-    
-    if user_data is not None:
-        if not auth_service.is_user_logged_out(user_data["user_id"]):
-            raise ALREADY_LOGGED_IN_HTTP_EXCEPTION
-    
     
     result = auth_service.login(
         login_data.username,

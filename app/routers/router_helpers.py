@@ -40,7 +40,7 @@ def authenticate(request: Request, response: Response) -> dict | None:
             return None                             
         
         # data for the same user freshly fetched from the db
-        user_data_db  = auth_service.validate_refresh_token(user_data, refresh_token)
+        user_data_db  = auth_service.validate_refresh_token(user_data["user_id"], refresh_token)
 
         if user_data_db is None:
             return None
@@ -64,7 +64,13 @@ def authenticate(request: Request, response: Response) -> dict | None:
     return user_data
 
 
-
+def is_admin(user_data: dict):
+    """Checks JWT's payload(role key)"""
+    
+    if user_data.get("role") == "admin":
+        return True
+    
+    return False
         
 
     
