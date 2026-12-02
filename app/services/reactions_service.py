@@ -5,7 +5,7 @@ from exceptions.app_errors import NotFoundError, ForbiddenError
 
 def get_reply_reactions(reply_id: int, user_id: int | None = None) -> ReactionResponse | None:
     if replies_service.get_reply(reply_id) is None:
-        return None
+        return NotFoundError(f"Reply {reply_id} not found")
 
     #if the replys topic is private, check that user_id is the
     #author, an invited user (accepted) or an admin. Needs topics_service.
@@ -16,11 +16,11 @@ def set_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> Re
     
     reply = replies_service.get_reply(reply_id)
     if reply is None:
-        return None
+        return NotFoundError(f"Reply {reply_id} not found")
 
     # No self reactions
     if reply.author_id == user_id:
-        return False
+        return ForbiddenError(f"User {user_id} can't make this action")
 
     # validation: for blocked users to not be able to react to topics 
 
@@ -40,7 +40,7 @@ def set_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> Re
 
 def remove_reaction(user_id: int, reply_id: int) -> ReactionResponse | bool | None:
     if replies_service.get_reply(reply_id) is None:
-        return None
+        return NotFoundError((f"Reply {reply_id} not found"))
 
     # validation: same blocked-user and private-topic checks as in set_reaction.
 
