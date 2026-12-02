@@ -1,7 +1,7 @@
 from models.reactions import ReactionRequest, ReactionResponse, ReactionType
 from repositories import reactions_repository
 from services import replies_service
-from exceptions.App_errors import NotFoundError, ForbiddenError
+from exceptions.app_errors import NotFoundError, ForbiddenError
 
 def get_reply_reactions(reply_id: int, user_id: int | None = None) -> ReactionResponse | None:
     if replies_service.get_reply(reply_id) is None:
