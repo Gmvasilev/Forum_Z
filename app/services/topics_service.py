@@ -1,7 +1,7 @@
 from app.models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
-from exceptions.database_errors import InvalidInputError
-from models.topic import TopicCreate
-from repositories import topics_repository, users_repository
+from app.exceptions.database_errors import InvalidInputError
+from app.models.topic import TopicCreate
+from app.repositories import topics_repository, users_repository, replies_repository
 
 
 # ----------------------------------------------------------------------------------------------
@@ -43,6 +43,10 @@ def _can_modify(topic: StoredTopic, user: dict | None) -> bool:
 def _can_delete(topic: StoredTopic, user: dict | None) -> bool:
     """The author or any admin (being blocked still allows you to delete your own topics)."""
     return user is not None and (user['role'] == 'admin' or topic.author_id == user['sub'])
+
+
+def _can_lock(user: dict | None) -> bool:
+    return user is not None and user['role'] == 'admin'
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -135,7 +139,7 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
 
 
 def delete_topic(topic_id: int, user: dict | None) -> bool | None:
-
+    """True when deleted, None when not found, False when not allowed."""
     topic = _load_visible(topic_id, user)
 
     if topic is None:
@@ -148,4 +152,62 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
 
     return True
 
-#TODO Add functions for locking/unlocking, setting/removing best_reply, setting private/public
+
+def lock_topic(user: dict | None, topic_id: int, is_locked: bool) -> TopicDetail | bool | None :
+
+    topic = _load_visible(topic_id, user)
+
+    if topic is None:
+        return None
+    if not _can_lock(user):
+        return False
+
+    topics_repository.set_locked(topic_id, is_locked)
+
+    return _detail(topic_id)
+
+
+def set_private(user: dict | None, topic_id: int, is_private: bool) -> TopicDetail | bool | None:
+
+    topic = _load_visible(topic_id, user)
+
+    if topic is None:
+        return None
+    if not _can_modify(topic, user):
+        return False
+
+    topics_repository.set_private(topic_id, is_private)
+
+    return _detail(topic_id)
+
+
+def set_best_reply(user: dict | None, topic_id: int, reply_id: int) -> TopicDetail | bool | None:
+
+    topic = _load_visible(topic_id, user)
+
+    if topic is None:
+        return None
+    if not _can_modify(topic, user):
+        return False
+
+    reply = replies_repository.get_by_id(reply_id)
+
+    if reply is None or reply[1] != topic_id:
+        raise InvalidInputError("The reply does not belong to this topic.")
+
+    topics_repository.set_best_reply(topic_id, reply_id)
+
+    return _detail(topic_id)
+
+
+def clear_best_reply(user: dict | None, topic_id: int) -> bool | None:
+    """Returns True when cleared (or set to None), None when not found and False when not allowed."""
+    topic = _load_visible(topic_id, user)
+
+    if topic is None:
+        return None
+    if not _can_modify(topic, user):
+        return False
+
+    topics_repository.set_best_reply(topic_id, None)
+    return True
