@@ -8,6 +8,7 @@ from routers.api.home_api_router import home_api_router
 # from routers.api.reactions_api_router import reactions_api_router
 from routers.api.users_api_router import users_api_router
 from routers.api.auth_api_router import auth_api_router
+from routers.router_helpers import register_api_exception_handlers
 
 
 # from routers.web.home_router import home_router
@@ -21,7 +22,7 @@ RELOAD_SERVER = True # True reloads the server after every saved modification
 
 
 app = FastAPI(title="Forum Z")
-
+register_api_exception_handlers(app)
 
 # *** API Routers ***
 app.include_router(home_api_router)

@@ -5,16 +5,25 @@
 # from fastapi.security import OAuth2PasswordBearer                   # TODO : remove soon
 # from jwt.exceptions import InvalidTokenError,ExpiredSignatureError  # TODO : remove soon
 
-from fastapi import Request, Response
+from fastapi import Request, Response, FastAPI, status
 from services import auth_service
 from exceptions import auth_errors
 from config import settings
 
+from fastapi.responses import JSONResponse
+
+from exceptions.database_errors import (
+    DatabaseError,
+    DatabaseUnavailableError,
+    UniqueConstraintError,
+    DatabaseValidationError,
+    InvalidInputError,
+)
 
 
 def authenticate(request: Request, response: Response) -> dict | None:
-    """Returns user_data(user_id, username, role) on success or None.
-    Attaches new acces_token when it expires, based on refresh_token validity."""
+    """Register exception handlers that return API or Web responses based on the request path."""
+    
     
     # -- Look for access_token --
     access_token = request.cookies.get("access_token")
@@ -71,57 +80,84 @@ def is_admin(user_data: dict):
         return True
     
     return False
-        
-
-    
-# #def get_home_page(request: Request)
-# def get_current_user_from_jwt(token: str) -> dict | None:
-#     """Extracts and decodes a JWT from the Bearer header or access_token cookie, returning the user dict or None."""
-    
-#     try:
-#         payload = auth_service.decode_access_token(token)
-        
-#     except ExpiredSignatureError: # if this happens redirect user to the refresh endpoint and back to where he was
-#         #TODO: refactor to raise custom exception AccessTokenExpired
-#         # TODO : skip redirect to refresh and issues new acces token
-        
-#         return False 
-        
-#     except InvalidTokenError: # Unathorized
-#         #TODO: refactor to raise custom exception InvalidAccessToken
-#         return None
-    
-#     sub: str | None = payload.get("sub")
-#     username: str | None = payload.get("username")
-#     role: str | None = payload.get("role")
-    
-#     if sub is None or username is None or role is None:
-#         return None
-        
-#     try:
-#         user_id = int(sub)
-#     except ValueError:
-#         return None
-    
-#     return {
-#         "user_id": user_id,
-#         "username": username,
-#         "role": role
-#     }
-    
-    
-    
-    
-# # API router
-# def extract_access_token_from_header(
-#     header_token: Annotated[str | None, Depends(oauth2_scheme)] = None
-# ) -> str | None:
-#     return header_token
 
 
-# # WEB router
-# def extract_access_token_from_cookie(
-#     cookie_token: Annotated[str | None, Cookie(alias="access_token")] = None
-# ) -> str | None:
-#     return cookie_token
+
+def register_api_exception_handlers(app: FastAPI):
+    """Register shared JSON error handlers on an API router. Call once per API router (users, auth, topics, etc.); 
+    web routers are unaffected.
+
+    'request' is in every handler signature because Starlette calls handlers as `handler(request, exc)`
+    """
+
+
+    @app.exception_handler(UniqueConstraintError)
+    async def unique_constraint_handler(request: Request, exc: UniqueConstraintError):
+        """Duplicate username or email (and etc..) (MariaDB errno 1062) -> 409 Conflict."""
+        
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_409_CONFLICT,
+                content={"detail": str(exc)},
+            )
+            
+        #TODO: add web handler
+        raise exc
+
+
+
+    @app.exception_handler(DatabaseUnavailableError)
+    async def database_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
+        """Database server unreachable (errno 2002/2003/2006/2013) -> 503 Service Unavailable."""
+        
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={"detail": str(exc)},
+            )
+            
+        #TODO: add web handler
+        raise exc
+
+
+    @app.exception_handler(DatabaseValidationError)
+    async def db_validation_handler(request: Request, exc: DatabaseValidationError):
+        """Other DB constraint failures (check constraints, FK violations) -> 400 Bad Request."""
+        
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"detail": str(exc)},
+            )
+        
+        
+        #TODO: add web handler
+        raise exc
+
+    @app.exception_handler(DatabaseError)
+    async def database_error_handler(request: Request, exc: DatabaseError):
+        """Unexpected database error -> 500 Internal Server Error."""
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                content={"detail": str(exc)},
+            )
+        
     
+        #TODO: add web handler
+        raise exc
+
+    @app.exception_handler(InvalidInputError)
+    async def invalid_input_handler(request: Request, exc: InvalidInputError):
+        """Business-rule validation failure before hitting the database -> 400 Bad Request."""
+        
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"detail": str(exc)},
+            )
+        
+        
+        #TODO: add web handler
+        raise exc
+        

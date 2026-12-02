@@ -109,7 +109,7 @@ def get_status(user_id: int) -> bool:
         (user_id,)
     )
 
-    return bool(result) #TODO: check this Pavel Shahov, i thinks its giving wrong result (Tsvetelin Istatkov)
+    return bool(result) #TODO: check this Pavel Shahov, i thinks its giving wrong result (Tsvetelin Istatkov) + func name is to abstract
 
 
 
@@ -125,4 +125,31 @@ def count_active_users() -> int:
             is_deactivated = FALSE;
         """
     )[0][0]
+    
+    
+def get_user_leaderboard_data() -> list[tuple]:
+    """Returns list of all users including(user_id, username, likes,dislikes)"""
+    
+    result = read_query(
+        """
+        SELECT
+            u.user_id,
+            u.username,
+            COUNT(CASE WHEN r.reaction = 'like' THEN 1 END) AS likes,
+            COUNT(CASE WHEN r.reaction = 'dislike' THEN 1 END) AS dislikes
+        FROM users u
+        JOIN replies rep
+            ON rep.author_id = u.user_id
+        JOIN reactions r
+           ON r.reply_id = rep.reply_id
+        WHERE u.is_deactivated = 0
+        GROUP BY
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username;
+        """
+    )
+    
+    return result if result[0] else []
     

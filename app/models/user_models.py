@@ -112,7 +112,14 @@ class UserBaseOut(BaseModel):
 
 
 class UserOut(UserIdMixin, UserBaseOut):
-    pass
+    
+    @classmethod
+    def from_query_result(cls, user_id: int, username: str, rating: float):
+        return cls(
+            user_id=user_id,
+            username=username,
+            rating=rating
+        )
 
 
 class UserWithPostsOut(UserOut):
