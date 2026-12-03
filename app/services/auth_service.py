@@ -20,7 +20,7 @@ from exceptions import auth_errors
 def login(username: str, password: str) -> tuple[str, str] | None:
     """ Returns tuple(jwt_token, refresh_token) or None on fail"""
     
-    user_data = users_repository.get_user_by_username(username)
+    user_data = users_repository.get_active_user_by_username(username)
     
     if user_data is None:
         return None
@@ -65,10 +65,14 @@ def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:
     return _generate_jwt_payload(*res)
     
     
-def is_user_logged_out(user_id: int) -> bool:
-    """ Refresh token is_revoked == True => user logged out"""
-    return auth_repository.is_user_refresh_token_revoked(user_id)
-
+    
+# #--- User logged in ? ---
+# def is_user_logged_out(user_id: int) -> bool:
+#     """ Refresh token is_revoked == True => user logged out"""
+    # return auth_repository.is_user_refresh_token_revoked(user_id)
+# ---? Reconsider whether checking refresh-token revocation is necessary here.
+# Logout already clears the authentication cookies, making this check mostly
+# relevant only if a stale access token is presented after logout.
 
 
 #-------------------------------------------------
@@ -100,24 +104,6 @@ def _prepare_password(password: str) -> bytes:
     digest = hashlib.sha256(raw_bytes).digest() # generate 256 bits / 8 = 32 raw bytes
     return base64.b64encode(digest) # re-pack by 6 = 44 safe charecters
 
-
-    
-# def refresh(user_id: int, refresh_token: str) -> str | None:
-#     """Validate a refresh token and return a new access JWT.
-#     Or None."""
-    
-#     hashed_refresh_token = _hash_refresh_token(refresh_token)
-#     # add 2 minutes as if the renovation happened 2 minutes later
-#     current_time = _generate_token_expiration_date(timedelta(minutes=2))
-    
-#     res = auth_repository.validate_refresh_token(user_id, hashed_refresh_token, current_time)
-    
-#     if res is None:
-#         return None
-    
-#     return create_access_token(
-#         _generate_jwt_payload(*res)
-#     )
 
 
 #------------------------------------------------
@@ -193,7 +179,7 @@ def _generate_jwt_payload(user_id: int, username: str, user_role: str) -> dict[s
     """Provide a single, discoverable place to define and review JWT claims."""
     
     return {
-        "sub": user_id, 
+        "user_id": user_id, 
         "username": username,
         "role": user_role
     }
@@ -236,97 +222,10 @@ def _generate_utc_based_expiration_date(time: timedelta) -> datetime:
     return datetime.now(timezone.utc) + time
 
 
-
-#-------------------------------------------------
-# -- Password ------------------------------------
-#-------------------------------------------------
-
-def hash_password(password: str) -> str:
-    """Hash a string password using SHA-256 pre-hashing and bcrypt."""
-    
-    prepared = _prepare_password(password)
-    salt = bcrypt.gensalt() # salt is contained in the hash
-    hashed = bcrypt.hashpw(prepared, salt)
-    return hashed.decode("utf-8")
-
-
-def _verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a plaintext password against a stored bcrypt hash."""
-    
-    prepared = _prepare_password(plain_password)
-    return bcrypt.checkpw(
-        prepared, hashed_password.encode("utf-8")
-    )
-
-
-def _prepare_password(password: str) -> bytes:
-    """Return a Base64-encoded SHA-256 digest suitable for bcrypt."""
-    
-    raw_bytes = password.encode("utf-8") # convert password to bytes
-    digest = hashlib.sha256(raw_bytes).digest() # generate 256 bits / 8 = 32 raw bytes
-    return base64.b64encode(digest) # re-pack by 6 = 44 safe charecters
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-#TODO put public methods on top after coding
-#hash_pas, decode, login, logout, refresh
-
-
-    
-
-
+\
     
     
-
-# def decode_access_token(token: str) -> dict:
-#     """Decode and validate a JWT access token. Raises HTTPException if invalid."""
-#     try:
-#         payload = jwt.decode(
-#             token, settings.secret_key, algorithms=[settings.algorithm]
-#         )
-#         return payload
     
-#     except InvalidTokenError:
-#         raise HTTPException(
-#             status_code=status.HTTP_401_UNAUTHORIZED,
-#             detail="Could not validate credentials", # schupihte tokena hakeri
-#             headers={"WWW-Authenticate": "Bearer"},
-#         )   
-
-# #def get_home_page(request: Request)
-# def get_current_user(
-#     header_token: Annotated[str | None, Depends(oauth2_scheme)] = None,
-#     cookie_token: Annotated[str | None, Cookie(alias="access_token")] = None
-#     ) -> dict | None:
-#     """Extracts and decodes a JWT from the Bearer header or access_token cookie, returning the user dict or None."""
-
-#     token = header_token or cookie_token
-    
-#     payload = decode_access_token(token)
-#     username: str = payload.get("sub")
-#     if username is None:
-#         raise HTTPException(
-#             status_code=status.HTTP_401_UNAUTHORIZED,
-#             detail="Could not validate credentials",
-#             headers={"WWW-Authenticate": "Bearer"},
-#         )
-        
-#     # TODO:
-#     #userid
-#     #userrole
-#     return {"username": username}
-
 
 
 

@@ -2,6 +2,10 @@ from app.models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, S
 from app.exceptions.database_errors import InvalidInputError
 from app.models.topic import TopicCreate
 from app.repositories import topics_repository, users_repository, replies_repository
+from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
+from exceptions.database_errors import InvalidInputError
+from models.topic import TopicCreate
+from repositories import topics_repository, users_repository
 
 
 # ----------------------------------------------------------------------------------------------
@@ -211,3 +215,7 @@ def clear_best_reply(user: dict | None, topic_id: int) -> bool | None:
 
     topics_repository.set_best_reply(topic_id, None)
     return True
+#TODO Add functions for locking/unlocking, setting/removing best_reply, setting private/public
+
+def cnt_topics():
+    return topics_repository.count_topics()

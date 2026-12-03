@@ -6,7 +6,11 @@ from mariadb import Connection, connect, Error
 
 
 from config import settings
-from exceptions.database_errors import DatabaseValidationError
+from exceptions.database_errors import (
+    DatabaseValidationError,
+    DatabaseUnavailableError,
+    UniqueConstraintError,
+)
 
 
 class QueryMode(Enum):
@@ -63,7 +67,14 @@ def _execute(
         except Error as e:
             
             user_friendly_msg = _parse_mariadb_error(e)
-            raise DatabaseValidationError(user_friendly_msg) from e
+            error_code = e.errno if hasattr(e, 'errno') else None
+
+            if error_code == 1062:
+                raise UniqueConstraintError(user_friendly_msg) from e
+            elif error_code in (2002, 2003, 2006, 2013):
+                raise DatabaseUnavailableError(user_friendly_msg) from e
+            else:
+                raise DatabaseValidationError(user_friendly_msg) from e
     
         finally:
             cursor.close()
