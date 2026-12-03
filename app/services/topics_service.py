@@ -1,4 +1,4 @@
-from app.models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
+from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
 from exceptions.database_errors import InvalidInputError
 from models.topic import TopicCreate
 from repositories import topics_repository, users_repository
@@ -149,3 +149,6 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     return True
 
 #TODO Add functions for locking/unlocking, setting/removing best_reply, setting private/public
+
+def cnt_topics():
+    return topics_repository.count_topics()

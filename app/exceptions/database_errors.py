@@ -1,5 +1,18 @@
-class DatabaseValidationError(Exception):
-    pass
+class DatabaseError(Exception):
+    """Base class for all database-related errors."""
+
+
+class UniqueConstraintError(DatabaseError):
+    """Raised when a unique constraint is violated (e.g. duplicate username or email)."""
+
+
+class DatabaseUnavailableError(DatabaseError):
+    """Raised when the database server is unreachable or down."""
+
+
+class DatabaseValidationError(DatabaseError):
+    """Raised for other database constraint or validation failures."""
+
 
 class InvalidInputError(Exception):
-    pass
+    """Raised when input fails business-rule validation before hitting the database."""

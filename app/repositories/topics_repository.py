@@ -154,3 +154,14 @@ def is_accepted_invitee(topic_id: int, user_id: int) -> bool:
 
 
 #TODO Finish create_topic, update_topic, get_detail and future functions.
+
+
+def count_topics() -> int:
+    return read_query(
+        """
+        SELECT
+            COUNT(*)
+        FROM
+            topics
+        """
+    )[0][0]
