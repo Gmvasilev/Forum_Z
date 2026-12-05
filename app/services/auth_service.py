@@ -190,13 +190,13 @@ def _generate_jwt_payload(user_id: int, username: str, user_role: str) -> dict[s
 # -- Refresh token ------------------------------
 #------------------------------------------------
 
-def revoke_refresh_token(user_id: int) -> bool:
+def revoke_refresh_token(user_data: dict) -> bool:
     """Revoke the refresh token for user.
 
     Returns whether a matching record was found and updated.
     Safe to call even if the token was already revoked or never existed.
     """
-    return auth_repository.revoke_user_refresh_token(user_id)
+    return auth_repository.revoke_user_refresh_token(user_data.get("user_id"))
 
 
 def _create_refresh_token() -> str:

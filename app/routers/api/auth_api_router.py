@@ -5,8 +5,7 @@ from models.user_models import UserLogin
 from services import auth_service
 from config import settings
 
-from routers.router_helpers import authenticate
-from routers.api.api_helpers import require_guest
+from routers.api.api_helpers import require_guest, require_auth
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
 
@@ -62,15 +61,11 @@ def login(
 @auth_api_router.delete("/current", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
     response: Response,
-    user_data: dict | None = Depends(authenticate)
+    user_data: dict | None = Depends(require_auth)
 ):
     """Deletes th"""
   
-  
-    #-- if user found
-    if user_data is not None:
-        auth_service.revoke_refresh_token(user_data.get("user_id"))
-        
+    auth_service.revoke_refresh_token(user_data)
         
     response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")

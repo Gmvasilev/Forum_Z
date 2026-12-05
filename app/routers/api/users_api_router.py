@@ -24,7 +24,7 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
 )
 
 
-
+# ---------------- PUBLIC ------------------
 
 # --- Create User ---
 @users_api_router.post("", response_model= UserOut)
@@ -41,9 +41,18 @@ def register_user(new_user: UserIn):
 @users_api_router.get("/top", response_model=list[UserOut])
 def top10():
     return users_service.get_top10_users()
-    g
 
 
+
+# ------------------ USER ------------------
+
+#TODO full profile info /me get
+#TODO full activity   /me/activiry get
+#TODO update profile /me patch
+#TODO deactivate profile /me delete
+
+
+# ----------------- ADMIN -----------------
 # --- Search by username, email, or first name 
 @users_api_router.get("", response_model=list[UserOut])
 def all_users(user_data = Depends(authenticate)):
@@ -67,6 +76,16 @@ def all_users(user_data = Depends(authenticate)):
     pass
 
 
+
+#TODO block user
+#TODO unblock user 
+#TODO promote user
+#TODO demote user
+
+
+# ------------------ MultiLevel ( different behavior based on authorization) ---------------
+
+#TODO /users/{username} get
 
 
 # --- Read current user
