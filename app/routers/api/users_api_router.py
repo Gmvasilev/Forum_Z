@@ -11,7 +11,7 @@ from fastapi import (
 
 from typing import Annotated
 from models.user_models import UserIn, UserOut
-from routers.router_helpers import get_current_user
+from routers.router_helpers import authenticate, is_admin
 from services import users_service, auth_service
 
 
@@ -23,52 +23,51 @@ UNATHORIZED_HTTP_EXCEPTION = HTTPException(
     detail="Invalid or expired session"
 )
 
-# # On registration
-# hashed_pw = hash_password(user_in.password.get_secret_value())
 
-# # On login
-# is_valid = verify_password(
-#     login_in.password.get_secret_value(),
-#     user_from_db.hashed_password,
-# )
-
-
-
-# # --- Show certain user Topics & Replies
-# @users_api_router.get("/{username}")
-# def 
-
-
-# ---------------------------------------------------------------------------
-# -- USER CRUD operations
-# ---------------------------------------------------------------------------
 
 
 # --- Create User ---
-# Try to insert and catch unique columns violation error
 @users_api_router.post("", response_model= UserOut)
-def register(new_user: UserIn):
-    
-    new_user.password = auth_service.hash_password(new_user.password.get_secret_value())
-    #todo try/except: DBError
+def register_user(new_user: UserIn):
+
+    new_user.password = auth_service.hash_password(
+        new_user.password.get_secret_value()
+    )
     return users_service.create(new_user)
-    
-    
-    
+
+
+
+# --- Top 10 users ---
+@users_api_router.get("/top", response_model=list[UserOut])
+def top10():
+    return users_service.get_top10_users()
+    g
+
 
 # --- Search by username, email, or first name 
 @users_api_router.get("", response_model=list[UserOut])
-def all_users():
+def all_users(user_data = Depends(authenticate)):
     """
     Not Authenticated: see top 10 users + like/dislike ratio
-    Authorized: see all users sorted
-    Admin: able to search
+    Authorized: see all users sorted()
+    Admin: able to search (username, email, first name or last name.)
     """
+    
+    if user_data is None:
+        pass
+        #see top 10 users + like/dislike ratio
+    elif is_admin(user_data):
+        pass
+    else:
+        pass
     
     # unathorized users can see top 10 users 
     # check_for authorization (admin) -> Unathorized 
     # check for authentication , add query params(username, email, first name (default None))
     pass
+
+
+
 
 # --- Read current user
 @users_api_router.get("/me", response_model= UserOut)

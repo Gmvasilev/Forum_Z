@@ -210,3 +210,15 @@ def _build_where(query: TopicListQuery, user_id: int | None, is_admin: bool) -> 
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ''
 
     return where, params
+#TODO Finish create_topic, update_topic, get_detail and future functions.
+
+
+def count_topics() -> int:
+    return read_query(
+        """
+        SELECT
+            COUNT(*)
+        FROM
+            topics
+        """
+    )[0][0]
