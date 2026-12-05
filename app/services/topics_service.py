@@ -154,6 +154,10 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     return True
 
 
+def cnt_topics():
+    return topics_repository.count_topics()
+
+
 def lock_topic(user: dict | None, topic_id: int, is_locked: bool) -> TopicDetail | bool | None :
 
     topic = _load_visible(topic_id, user)
@@ -212,7 +216,4 @@ def clear_best_reply(user: dict | None, topic_id: int) -> bool | None:
 
     topics_repository.set_best_reply(topic_id, None)
     return True
-#TODO Add functions for locking/unlocking, setting/removing best_reply, setting private/public
 
-def cnt_topics():
-    return topics_repository.count_topics()
