@@ -177,7 +177,7 @@ def set_private(user: dict | None, topic_id: int, is_private: bool) -> TopicDeta
     if not _can_modify(topic, user):
         return False
 
-    topics_repository.set_private(topic_id, is_private)
+    topics_repository.set_is_private(topic_id, is_private)
 
     return _detail(topic_id)
 
