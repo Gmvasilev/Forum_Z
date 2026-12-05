@@ -90,10 +90,7 @@ def get_all(query: TopicListQuery, user: dict | None = None) -> Page[TopicListIt
 
     user_id = user['sub'] if user else None
 
-    rows = topics_repository.get_all(query, user_id)
-
-    total = topics_repository.count_all(query, user_id)
-
+    rows, total = topics_repository.get_all(query, user_id, _is_admin_token(user))
 
     return Page[TopicListItem](
         items = [TopicListItem.from_row(row) for row in rows],
