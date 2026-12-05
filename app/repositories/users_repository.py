@@ -90,8 +90,6 @@ def get_active_user_by_username(username: str) -> tuple:
     if not user_row[0]: # No result
         return None
     
-    print(user_row)
-    
     return user_row[0]
 
 
@@ -152,4 +150,31 @@ def get_user_leaderboard_data() -> list[tuple]:
     )
     
     return result if result[0] else []
+
+
+def get_user_full_profile_info(username: str) -> tuple:
+    
+    result = read_query(
+        """
+        SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username,
+            u.email,
+            u_r.user_role,
+            u.created_at,
+            u.is_blocked,
+            u.is_confirmed
+        FROM
+            users u
+        JOIN user_roles u_r
+            ON u.user_role_id = u_r.user_role_id
+        WHERE
+            username = ?
+        """,
+        (username, )
+    )
+    
+    return result[0] if result[0] else None
     

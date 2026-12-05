@@ -1,3 +1,5 @@
+from datetime import datetime
+from enum import Enum
 import re
 from typing import Annotated
 from pydantic import (
@@ -8,8 +10,6 @@ from pydantic import (
     SecretStr,
     AfterValidator
 )
-
-
 
 
 # ------------------------------------------------------------------------
@@ -72,7 +72,7 @@ PasswordCreate = Annotated[
 #--- Used for comparison with the saved password
 PasswordLogin = Annotated[
     SecretStr,
-    Field(max_length=254)
+    Field(min_length=8, max_length=254)
 ]
 
 
@@ -91,27 +91,21 @@ class UserIdMixin(BaseModel):
     """Mixin class for multiple inheritance to achieve id as first attribute."""
     user_id: PositiveId
     
-    
-class UserBase(BaseModel):
+class UserIn(BaseModel):
     first_name: FirstName
     last_name: LastName
     username: Username
     email: Email
-
-class UserIn(UserBase):
     password: PasswordCreate
     #todo add password_confirm checked in the front end
 
 
 # -- --- --- OUT --- --- -- #
     
-class UserBaseOut(BaseModel):
-    """ User public view """
+
+class UserPublicOut(UserIdMixin):
     username: Username
     rating: float  # likes/disslikes ratio
-
-
-class UserOut(UserIdMixin, UserBaseOut):
     
     @classmethod
     def from_query_result(cls, user_id: int, username: str, rating: float):
@@ -121,8 +115,47 @@ class UserOut(UserIdMixin, UserBaseOut):
             rating=rating
         )
 
+class UserFullOut(UserIdMixin):
+    first_name: FirstName
+    last_name: LastName
+    username: Username
+    email: Email
+    role: str
+    created_at: datetime
+    is_blocked: bool
+    is_confirmed: bool
+    
+    
+    @classmethod
+    def from_query_result(
+        cls,
+        user_id: int,
+        firstname: str,
+        lastname: str,
+        username: str,
+        email: str,
+        role: str,
+        created_at: datetime,
+        is_blocked: bool,
+        is_confirmed: bool
+    ):
+        
+        return cls(
+            user_id = user_id,
+            first_name = firstname,
+            last_name = lastname,
+            username = username,
+            email = email,
+            role = role,
+            created_at = created_at,
+            is_blocked = is_blocked,
+            is_confirmed = is_confirmed
+        )
+        
+    
+    
 
-class UserWithPostsOut(UserOut):
+class UserWithPostsOut(UserPublicOut):
     posts_ids: list[int] #TODO: list of Posts with id + title
 
 

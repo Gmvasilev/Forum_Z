@@ -182,6 +182,7 @@ def _parse_mariadb_error(e: Error) -> str:
         return "The database server is currently unavailable. Please try again later."
 
     # 5. GLOBAL FALLBACK FOR UNHANDLED ERRORS
+    print(str(e))
     return "A database error occurred. Please contact support."
 
 

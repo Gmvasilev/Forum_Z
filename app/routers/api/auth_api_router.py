@@ -27,7 +27,7 @@ def login(
     
     result = auth_service.login(
         login_data.username,
-        login_data.password
+        login_data.password.get_secret_value()
     )
     
     if result is None:
@@ -52,7 +52,7 @@ def login(
         value=refresh_token,
         httponly=True,
         samesite="lax",
-        max_age=settings.refresh_token_expire_secconds
+        max_age=settings.refresh_token_expire_seconds
     )
     
     

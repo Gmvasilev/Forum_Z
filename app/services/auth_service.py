@@ -17,7 +17,7 @@ from exceptions import auth_errors
 
 
 
-def login(username: str, password: str) -> tuple[str, str] | None:
+def login(username: str, password) -> tuple[str, str] | None:
     """ Returns tuple(jwt_token, refresh_token) or None on fail"""
     
     user_data = users_repository.get_active_user_by_username(username)
@@ -26,7 +26,7 @@ def login(username: str, password: str) -> tuple[str, str] | None:
         return None
     
     user_id, username, password_hash, user_role = user_data
-    
+    password = password
     if not _verify_password(password, password_hash):
         return None
     
@@ -38,7 +38,7 @@ def login(username: str, password: str) -> tuple[str, str] | None:
     # save token hash in db
     refresh_token_hash = _hash_refresh_token(refresh_token)
     expires = _generate_utc_based_expiration_date(
-        timedelta(seconds=settings.refresh_token_expire_secconds)
+        timedelta(seconds=settings.refresh_token_expire_seconds)
     )
     
     auth_repository.grant_user_refresh_token(
@@ -222,7 +222,6 @@ def _generate_utc_based_expiration_date(time: timedelta) -> datetime:
     return datetime.now(timezone.utc) + time
 
 
-\
     
     
     
