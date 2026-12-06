@@ -1,76 +1,77 @@
-from data.database import read_query,insert_query,update_query,delete_query
-from models.reactions import StoredReaction, ReactionType
+from exceptions.app_errors import ForbiddenError, NotFoundError
+from models.reactions import ReactionResponse, ReactionType
+from models.reply import ReplyResponse
+from models.topic import TopicDetail
+from repositories import reactions_repository
+from services import replies_service, topics_service
 
 
-def get_reaction(user_id: int, reply_id: int) -> StoredReaction | None:
-    rows = read_query('''
-                      SELECT user_id, reply_id, reaction FROM reactions
-                      WHERE user_id = ? and reply_id = ?''',
-                      (user_id, reply_id))
+def get_reply_reactions(reply_id: int, user: dict | None = None) -> ReactionResponse:
+    """Public read. Replies of private topics are only visible to those who can see the topic."""
+    _load_reply_and_topic(reply_id, user)
 
-    if not rows:
-        return None
+    return _build_response(reply_id, user["user_id"] if user else None)
 
-    uid, rid, value = rows[0]
 
-    return StoredReaction(
-        user_id=uid,
-        reply_id=rid,
-        reaction_type=ReactionType.from_db(value)
+def set_reaction(user: dict, reply_id: int, reaction_type: ReactionType) -> ReactionResponse:
+    """Like or dislike a reply. Reacting again with a different type switches it."""
+    reply, topic = _load_reply_and_topic(reply_id, user)
+    _ensure_can_react(user, reply, topic)
+
+    existing = reactions_repository.get_reaction(user["user_id"], reply_id)
+
+    if existing is None:
+        reactions_repository.create_reaction(user["user_id"], reply_id, reaction_type)
+    elif existing.reaction_type != reaction_type:
+        reactions_repository.update_reaction(user["user_id"], reply_id, reaction_type)
+    # same reaction again: nothing to change
+
+    return _build_response(reply_id, user["user_id"])
+
+
+def remove_reaction(user: dict, reply_id: int) -> ReactionResponse:
+    reply, topic = _load_reply_and_topic(reply_id, user)
+    _ensure_can_react(user, reply, topic)
+
+    # Having no reaction to remove is not an error: the result is the same.
+    reactions_repository.delete_reaction(user["user_id"], reply_id)
+
+    return _build_response(reply_id, user["user_id"])
+
+# Helpers 
+def _load_reply_and_topic(reply_id: int, user: dict | None) -> tuple[ReplyResponse, TopicDetail]:
+    """Raises NotFoundError if the reply is missing or its topic is hidden from this user.
+    A hidden private topic is reported as 'not found' on purpose, so its existence isn't leaked."""
+    reply = replies_service.get_reply(reply_id)
+    if reply is None:
+        raise NotFoundError(f"Reply {reply_id} not found")
+
+    topic = topics_service.get_topic(reply.topic_id, user)
+    if topic is None:
+        raise NotFoundError(f"Reply {reply_id} not found")
+
+    return reply, topic
+
+
+def _ensure_can_react(user: dict, reply: ReplyResponse, topic: TopicDetail) -> None:
+    if topic.is_locked:
+        raise ForbiddenError("This topic is locked")
+    if reply.author_id == user["user_id"]:
+        raise ForbiddenError("You can't react to your own reply")
+
+
+def _build_response(reply_id: int, user_id: int | None) -> ReactionResponse:
+    likes, dislikes = reactions_repository.counts_for_reply(reply_id)
+
+    current = None
+    if user_id is not None:
+        stored = reactions_repository.get_reaction(user_id, reply_id)
+        if stored is not None:
+            current = stored.reaction_type
+
+    return ReactionResponse(
+        reply_id=reply_id,
+        like_count=likes,
+        dislike_count=dislikes,
+        current_user_reaction=current,
     )
-
-def create_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> int:
-    return insert_query(
-        '''INSERT INTO reactions (user_id,reply_id,reaction) VALUES (?,?,?)''',
-        (user_id, reply_id, reaction_type.to_db()))
-
-
-def update_reaction(user_id: int, reply_id: int, reaction_type: ReactionType) -> int:
-    return update_query(
-        '''UPDATE reactions SET reaction = ? WHERE user_id = ? AND reply_id = ?''',
-        (reaction_type.to_db(), user_id, reply_id)
-    )
-
-
-def delete_reaction(user_id: int, reply_id: int) -> bool:
-    return delete_query(
-        '''DELETE FROM reactions WHERE user_id = ? AND reply_id = ?''',
-        (user_id, reply_id))
-
-
-def counts_for_reply(reply_id: int) -> tuple[int, int]:
-    rows = read_query(
-        '''SELECT COALESCE(SUM(reaction = 1),0), COALESCE(SUM(reaction = 0),0) 
-           FROM reactions WHERE reply_id = ?''',
-           (reply_id,)
-    )
-
-    likes, dislikes = rows[0]
-
-    return int(likes), int(dislikes)
-
-
-def counts_for_topic(topic_id: int) -> dict[int, tuple[int, int]]:
-    rows = read_query(
-        '''SELECT r.reply_id,
-                COALESCE(SUM(rx.reaction = 1),0),
-                COALESCE(SUM(rx.reaction = 0),0)
-           FROM replies r
-           LEFT JOIN reactions rx ON rx.reply_id = r.reply_id 
-           WHERE r.topic_id = ?
-           GROUP BY r.reply_id''',
-        (topic_id,)
-    )
-    return {rid: (int(likes), int(dislikes)) for rid, likes, dislikes in rows}
-
-
-def user_reactions_for_topic(user_id: int, topic_id: int) -> dict[int, ReactionType]:
-    rows = read_query(
-        '''SELECT rx.reply_id, rx.reaction
-           FROM reactions rx
-           JOIN replies r ON rx.reply_id = r.reply_id 
-           WHERE r.topic_id = ? AND rx.user_id = ?''',
-        (topic_id, user_id)
-    )
-
-    return {rid: ReactionType.from_db(value) for rid, value in rows}
