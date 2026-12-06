@@ -63,7 +63,7 @@ def authenticate(request: Request, response: Response) -> dict | None:
             value = new_access_token,
             httponly=True,
             samesite="lax",
-            max_age=settings.access_token_expire_minutes
+            max_age=settings.access_token_expire_minutes * 60 * 2
         )
         
         return user_data_db

@@ -66,7 +66,7 @@ def insert(user_data: dict[str, Any]):
 
 
 
-def get_active_user_by_username(username: str) -> tuple:
+def get_user_by_username(username: str) -> tuple:
     """Returns (user_id, username, password_hash, user_role)\n
         or None if NOT found or deactivated."""
     
@@ -91,6 +91,33 @@ def get_active_user_by_username(username: str) -> tuple:
         return None
     
     return user_row[0]
+
+
+def get_user_full_by_username(username: str) -> tuple:
+    
+    result = read_query(
+        """
+        SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username,
+            u.email,
+            u_r.user_role,
+            u.created_at,
+            u.is_blocked,
+            u.is_confirmed
+        FROM
+            users u
+        JOIN user_roles u_r
+            ON u.user_role_id = u_r.user_role_id
+        WHERE
+            username = ?
+        """,
+        (username, )
+    )
+    
+    return result[0] if result[0] else None
 
 
 def get_status(user_id: int) -> bool:
@@ -152,29 +179,46 @@ def get_user_leaderboard_data() -> list[tuple]:
     return result if result[0] else []
 
 
-def get_user_full_profile_info(username: str) -> tuple:
+
+def update_user_by_username(username: str, changes: dict):
     
-    result = read_query(
+    if not changes:
+        return False
+    
+    set_parts = []
+    params = []
+    
+    for column, value in changes.items():
+        set_parts.append(f"{column} = ?")
+        params.append(value)
+        
+    params.append(username)
+
+    set_clause = ", ".join(set_parts)
+    
+    return update_query(
+        f"""
+        UPDATE 
+            users
+        SET 
+            {set_clause}
+        WHERE 
+            username = ?
+        """,
+        tuple(params)
+    )
+        
+def deactivate_user(username: str):
+    
+    return update_query(
         """
-        SELECT
-            u.user_id,
-            u.first_name,
-            u.last_name,
-            u.username,
-            u.email,
-            u_r.user_role,
-            u.created_at,
-            u.is_blocked,
-            u.is_confirmed
-        FROM
-            users u
-        JOIN user_roles u_r
-            ON u.user_role_id = u_r.user_role_id
+        UPDATE
+            users
+        SET
+            is_deactivated = True
         WHERE
             username = ?
         """,
-        (username, )
+        (username, ) 
     )
-    
-    return result[0] if result[0] else None
     

@@ -1,4 +1,4 @@
-from models.user_models import UserIn, UserPublicOut, UserFullOut
+from models.user_models import UserIn, UserPublicOut, UserFullOut, UserUpdate
 from repositories import users_repository
 from exceptions.database_errors import RefferenceNotFoundError
 import math, heapq
@@ -49,18 +49,31 @@ def get_top10_users() -> list[UserPublicOut]:
     
 
 #= test cases: (user not existing), (user_existing)
-def get_full_user_info(user_data: dict):
+def get_user_fullinfo(user_data: dict):
     
     username = user_data.get("username")
-    row = users_repository.get_user_full_profile_info(username)
+    row = users_repository.get_user_full_by_username(username)
     
     if not row:
         raise RefferenceNotFoundError(f"User {username} not found.")
     
     return UserFullOut.from_query_result(*row)
 
+#= test cases: (user not found , wrong_password, blank update fields)
+def update_user(username: str, update_data: UserUpdate):
     
+    users_repository.update_user_by_username(username, update_data.get_changed_fields())
     
+    return UserFullOut.from_query_result(
+        *users_repository.get_user_full_by_username(username)
+    )
+    
+#= test cases: (user not found)
+def deactivate_user(username: str):
+    
+    if not users_repository.deactivate_user(username):
+        raise RefferenceNotFoundError(f"Couldn't delete user {username}.")
+  
     
 def _calculate_rating(likes: int, dislikes: int) -> float:
     total = likes + dislikes

@@ -10,6 +10,7 @@ import hashlib
 import secrets
 from typing import Any
 
+from exceptions.database_errors import DatabaseValidationError
 from config import settings
 from repositories import users_repository, auth_repository
 from exceptions import auth_errors
@@ -20,13 +21,12 @@ from exceptions import auth_errors
 def login(username: str, password) -> tuple[str, str] | None:
     """ Returns tuple(jwt_token, refresh_token) or None on fail"""
     
-    user_data = users_repository.get_active_user_by_username(username)
+    user_data = users_repository.get_user_by_username(username)
     
     if user_data is None:
         return None
     
     user_id, username, password_hash, user_role = user_data
-    password = password
     if not _verify_password(password, password_hash):
         return None
     
@@ -49,6 +49,18 @@ def login(username: str, password) -> tuple[str, str] | None:
 
     return (jwt_token, refresh_token)
 
+
+def try_login(username: str, password: str):
+    """Func doesnt return anything , raises error on fail"""
+    
+    user_data = users_repository.get_user_by_username(username)
+    if user_data is None:
+        return False
+    
+    _, username, password_hash, _ = user_data
+    
+    if not _verify_password(password, password_hash):
+        raise DatabaseValidationError("Current password is wrong.")
 
 
 def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:

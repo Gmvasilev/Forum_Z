@@ -11,7 +11,8 @@ from fastapi import (
 from typing import Annotated
 
 
-from models.user_models import UserIn, UserPublicOut, UserFullOut
+from exceptions.database_errors import DatabaseValidationError
+from models.user_models import UserIn, UserPublicOut, UserFullOut, UserUpdate
 from routers.router_helpers import authenticate, is_admin
 from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
@@ -47,17 +48,38 @@ def top10():
 
 
 # ------------------ USER ------------------
+#TODO full activity   /me/activiry get topics + replies (COULD)
 
 @users_api_router.get("/me", response_model=UserFullOut)
 def personal_profile_info(user_data = Depends(require_auth)):
     
-    return users_service.get_full_user_info(user_data)
+    return users_service.get_user_fullinfo(user_data)
     
     
+@users_api_router.patch("/me", response_model = UserFullOut)
+def update_personal_profile(update_data: UserUpdate, user_data:dict = Depends(require_auth)):
     
-#TODO full activity   /me/activiry get
-#TODO update profile /me patch
-#TODO deactivate profile /me delete
+    username = user_data.get("username")
+    
+    auth_service.try_login(
+        username,
+        update_data.current_password.get_secret_value()
+    )
+    
+    
+    if update_data.new_password is not None:
+        update_data.new_password = auth_service.hash_password(update_data.new_password)
+    
+    return users_service.update_user(username, update_data)
+    
+    
+
+@users_api_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(user_data:dict = Depends(require_auth)):
+    
+    username = user_data.get("username")
+    
+    users_service.deactivate_user(username)
 
 
 # ----------------- ADMIN -----------------
@@ -96,28 +118,8 @@ def all_users(user_data = Depends(authenticate)):
 #TODO /users/{username} get
 
 
-# --- Read current user
-@users_api_router.get("/me", response_model= UserPublicOut)
-def get_current_user_info():
-    # check for authentication -> Unathorized
-    pass
-  
-# -- Update User Data ---
-@users_api_router.patch("/me")
-def update_current_user_data():
-    pass
-
-# -- Change User Password --
-@users_api_router.put("/me/password")
-def change_current_user_password():
-    # check for authentication -> Unathorized
-    pass
 
 
-@users_api_router.delete("/me")
-def delete_current_user():
-    # check for authentication -> Unathorized
-    pass
 
     
     

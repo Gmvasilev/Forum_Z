@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 import uvicorn
+import debugpy
 
 
 from routers.api.home_api_router import home_api_router
@@ -39,8 +40,14 @@ app.include_router(auth_api_router)
 # todo: other web routers
 
 
+DEBUG = True
+
 # *** Run Server ***
 if __name__ == "__main__":
     
+    if DEBUG:
+        debugpy.listen(("127.0.0.1", 5678))
+        debugpy.wait_for_client()
+        
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=RELOAD_SERVER)
 

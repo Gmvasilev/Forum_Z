@@ -4,11 +4,13 @@ import re
 from typing import Annotated
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     StringConstraints,
     EmailStr,
     SecretStr,
-    AfterValidator
+    AfterValidator,
+    model_validator
 )
 
 
@@ -65,8 +67,8 @@ Email = Annotated[
 #--- Stricter validation on creating password
 PasswordCreate = Annotated[
     SecretStr,
-    Field(min_length=8, max_length=254, examples=["StrongPassword123!"]),
-    AfterValidator(_validate_password_strength)
+    Field(min_length=8, max_length=254, examples=["StrongPassword123!"])
+    # AfterValidator(_validate_password_strength)
 ]
 
 #--- Used for comparison with the saved password
@@ -81,16 +83,13 @@ PasswordLogin = Annotated[
 # -   Pydantic Models
 # ------------------------------------------------------------------------
 
+# -- --- --- IN --- --- -- #
 
 class UserLogin(BaseModel):
     username: Username
     password: PasswordLogin
 
 
-class UserIdMixin(BaseModel):
-    """Mixin class for multiple inheritance to achieve id as first attribute."""
-    user_id: PositiveId
-    
 class UserIn(BaseModel):
     first_name: FirstName
     last_name: LastName
@@ -98,11 +97,52 @@ class UserIn(BaseModel):
     email: Email
     password: PasswordCreate
     #todo add password_confirm checked in the front end
+    
+class UserUpdate(BaseModel):
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "current_password": "",
+                "first_name": None,
+                "last_name": None,
+                "email": None,
+                "new_password": None
+            }
+        }
+    )
+    current_password: PasswordLogin
+    first_name: FirstName | None = None
+    last_name: LastName | None = None
+    email: Email | None = None
+    new_password: PasswordCreate | None = None
+    
+    @model_validator(mode="after")
+    def at_least_one_field(self):
+        if not any((self.first_name, self.last_name, self.email, self.new_password)):
+            raise ValueError("At least one field is required to Update.")
+        return self
+    
+    def get_changed_fields(self) -> dict:
+        changes: dict = {}
+        if self.first_name is not None:
+            changes["first_name"] = self.first_name
+        if self.last_name is not None:
+            changes["last_name"] = self.last_name
+        if self.email is not None:
+            changes["email"] = self.email
+        if self.new_password is not None:
+            changes["password_hash"] = self.new_password.get_secret_value()
+        return changes
+    
 
 
 # -- --- --- OUT --- --- -- #
     
-
+class UserIdMixin(BaseModel):
+    """Mixin class for multiple inheritance to achieve id as first attribute."""
+    user_id: PositiveId
+    
 class UserPublicOut(UserIdMixin):
     username: Username
     rating: float  # likes/disslikes ratio
