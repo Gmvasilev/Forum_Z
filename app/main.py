@@ -29,7 +29,6 @@ app.include_router(home_api_router)
 app.include_router(replies_api_router)
 app.include_router(topic_replies_api_router)
 # app.include_router(topics_api_router)
-app.include_router(replies_api_router)
 app.include_router(users_api_router)
 app.include_router(auth_api_router)
 # todo: reactions_api_router
