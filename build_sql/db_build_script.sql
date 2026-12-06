@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS `replies` (
   `author_id` int(10) unsigned NOT NULL,
   `created_at` datetime NOT NULL DEFAULT utc_timestamp(),
   PRIMARY KEY (`reply_id`),
-  UNIQUE KEY `uq_topic_reply` (`topic_id`,`reply_id`),
+  KEY `FK_replies_have_topic` (`topic_id`),
   KEY `FK_replies_have_author` (`author_id`),
   CONSTRAINT `FK_replies_have_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`user_id`),
   CONSTRAINT `FK_replies_have_topic` FOREIGN KEY (`topic_id`) REFERENCES `topics` (`topic_id`) ON DELETE CASCADE,
@@ -86,8 +86,8 @@ CREATE TABLE IF NOT EXISTS `topics` (
   PRIMARY KEY (`topic_id`),
   KEY `FK_topics_have_author` (`author_id`),
   KEY `FK_topics_have_category` (`category_id`),
-  KEY `FK_topic_has_best_reply` (`topic_id`,`best_reply_id`),
-  CONSTRAINT `FK_topic_has_best_reply` FOREIGN KEY (`topic_id`, `best_reply_id`) REFERENCES `replies` (`topic_id`, `reply_id`),
+  KEY `FK_topic_has_best_reply` (`best_reply_id`),
+  CONSTRAINT `FK_topic_has_best_reply` FOREIGN KEY (`best_reply_id`) REFERENCES `replies` (`reply_id`),
   CONSTRAINT `FK_topics_have_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`user_id`),
   CONSTRAINT `FK_topics_have_category` FOREIGN KEY (`category_id`) REFERENCES `topic_categories` (`category_id`),
   CONSTRAINT `check_title_length` CHECK (char_length(`title`) between 16 and 128),
@@ -104,8 +104,8 @@ CREATE TABLE IF NOT EXISTS `topics_invited_users` (
   `answered_at` datetime DEFAULT NULL,
   PRIMARY KEY (`topic_id`,`user_id`),
   KEY `FK_topics_users_have_user` (`user_id`),
-  CONSTRAINT `FK_topics_users_have_topic` FOREIGN KEY (`topic_id`) REFERENCES `topics` (`topic_id`),
-  CONSTRAINT `FK_topics_users_have_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+  CONSTRAINT `FK_topics_users_have_topic` FOREIGN KEY (`topic_id`) REFERENCES `topics` (`topic_id`) ON DELETE CASCADE,
+  CONSTRAINT `FK_topics_users_have_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 
 -- Dumping data for table forum_z_db.topics_invited_users: ~0 rows (approximately)
@@ -149,17 +149,21 @@ CREATE TABLE IF NOT EXISTS `users` (
 
 -- Dumping data for table forum_z_db.users: ~0 rows (approximately)
 
--- Dumping structure for trigger forum_z_db.before_reply_delete
+-- Dumping structure for trigger forum_z_db.ensure_best_reply_belongs_to_topic
 SET @OLDTMP_SQL_MODE=@@SQL_MODE, SQL_MODE='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
 DELIMITER //
-CREATE TRIGGER before_reply_delete
-BEFORE DELETE ON replies
+CREATE TRIGGER ensure_best_reply_belongs_to_topic
+BEFORE UPDATE ON topics
 FOR EACH ROW
 BEGIN
-    UPDATE topics
-    SET best_reply_id = NULL
-    WHERE topic_id = OLD.topic_id
-      AND best_reply_id = OLD.reply_id;
+    IF NEW.best_reply_id IS NOT NULL
+       AND NOT (NEW.best_reply_id <=> OLD.best_reply_id)
+       AND NOT EXISTS (SELECT 1 FROM replies
+                       WHERE reply_id = NEW.best_reply_id
+                         AND topic_id = NEW.topic_id) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Best reply must belong to the same topic';
+    END IF;
 END//
 DELIMITER ;
 SET SQL_MODE=@OLDTMP_SQL_MODE;
@@ -178,6 +182,21 @@ BEGIN
             SET MESSAGE_TEXT = 'Username cannot be changed after registration';
 
     END IF;
+END//
+DELIMITER ;
+SET SQL_MODE=@OLDTMP_SQL_MODE;
+
+-- Dumping structure for trigger forum_z_db.remove_best_reply_ref_from_topic
+SET @OLDTMP_SQL_MODE=@@SQL_MODE, SQL_MODE='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
+DELIMITER //
+CREATE TRIGGER remove_best_reply_ref_from_topic
+BEFORE DELETE ON replies
+FOR EACH ROW
+BEGIN
+    UPDATE topics
+    SET best_reply_id = NULL
+    WHERE topic_id = OLD.topic_id
+      AND best_reply_id = OLD.reply_id;
 END//
 DELIMITER ;
 SET SQL_MODE=@OLDTMP_SQL_MODE;

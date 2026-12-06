@@ -82,11 +82,15 @@ PasswordLogin = Annotated[
 # ------------------------------------------------------------------------
 
 
-# --- Mixin class for multiple inheritance to achieve id as first attribute. ---
+class UserLogin(BaseModel):
+    username: Username
+    password: PasswordLogin
 
 
 class UserIdMixin(BaseModel):
+    """Mixin class for multiple inheritance to achieve id as first attribute."""
     user_id: PositiveId
+    
     
 class UserBase(BaseModel):
     first_name: FirstName
@@ -97,6 +101,9 @@ class UserBase(BaseModel):
 class UserIn(UserBase):
     password: PasswordCreate
     #todo add password_confirm checked in the front end
+
+
+# -- --- --- OUT --- --- -- #
     
 class UserBaseOut(BaseModel):
     """ User public view """
@@ -104,20 +111,21 @@ class UserBaseOut(BaseModel):
     rating: float  # likes/disslikes ratio
 
 
-
-
-
-
 class UserOut(UserIdMixin, UserBaseOut):
-    pass
+    
+    @classmethod
+    def from_query_result(cls, user_id: int, username: str, rating: float):
+        return cls(
+            user_id=user_id,
+            username=username,
+            rating=rating
+        )
 
 
 class UserWithPostsOut(UserOut):
     posts_ids: list[int] #TODO: list of Posts with id + title
 
-class UserLogin(BaseModel):
-    username: Username
-    password: PasswordLogin
+
     
     
     

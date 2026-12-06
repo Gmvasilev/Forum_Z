@@ -1,3 +1,4 @@
+#from _pyrepl import content
 from datetime import datetime
 from pydantic import BaseModel, StrictBool, ConfigDict, Field, model_validator
 from typing import Annotated, Generic, TypeVar
@@ -93,6 +94,21 @@ class StoredTopic(BaseModel):
     best_reply_id: PositiveId | None = None
     created_at: datetime
 
+    @classmethod
+    def from_row(cls, row: tuple) -> StoredTopic:
+
+        return cls(
+            topic_id=row[0],
+            title=row[1],
+            content=row[2],
+            is_locked=row[3],
+            is_private=row[4],
+            author_id=row[5],
+            category_id=row[6],
+            best_reply_id=row[7],
+            created_at=row[8],
+        )
+
 
 class TopicListItem(BaseModel):
     topic_id: PositiveId
@@ -104,10 +120,31 @@ class TopicListItem(BaseModel):
     reply_count: int = Field(ge=0)
     created_at: datetime
 
+    @classmethod
+    def from_row(cls, row: tuple) -> TopicListItem:
 
-class TopicDetail(BaseModel):
+        return cls(
+            topic_id=row[0],
+            title=row[1],
+            is_locked=row[2],
+            is_private=row[3],
+            created_at=row[4],
+            author=UserSummary(user_id=row[5], username=row[6]),
+            category=CategorySummary(category_id=row[7], category_name=row[8]),
+            reply_count=row[9],
+        )
+
+
+class TopicDetail(TopicListItem):
     content: str
     best_reply_id: PositiveId | None = None
+
+    @classmethod
+    def from_row(cls, row: tuple) -> TopicDetail:
+        # the list-item columns above, followed by: content, best_reply_id
+        item = TopicListItem.from_row(row)
+        return cls(**dict(item), content=row[10], best_reply_id=row[11])
+
 
 
 T = TypeVar('T')

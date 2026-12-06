@@ -170,9 +170,6 @@ CREATE TABLE replies(
 
     PRIMARY KEY (reply_id),
 
-    CONSTRAINT uq_topic_reply        -- Added to ensure topic's FK for best reply
-        UNIQUE (topic_id, reply_id), -- is actually a reply on that topic.
-
     CONSTRAINT FK_replies_have_topic
         FOREIGN KEY (topic_id)
         REFERENCES topics(topic_id)
@@ -224,11 +221,13 @@ CREATE TABLE topics_invited_users(
 	
 	CONSTRAINT FK_topics_users_have_topic
 		FOREIGN KEY (topic_id)
-		REFERENCES topics(topic_id),
+		REFERENCES topics(topic_id)
+        ON DELETE CASCADE,
 	
 	CONSTRAINT FK_topics_users_have_user
 		FOREIGN KEY (user_id)
 		REFERENCES users(user_id)
+        ON DELETE CASCADE
 );
 
 
@@ -261,7 +260,7 @@ DELIMITER ;
 -- ***********  , when that reply is being deleted
 DELIMITER //
 
-CREATE TRIGGER before_reply_delete
+CREATE TRIGGER remove_best_reply_ref_from_topic
 BEFORE DELETE ON replies
 FOR EACH ROW
 BEGIN
@@ -279,9 +278,27 @@ DELIMITER ;
 
 ALTER TABLE topics
     ADD CONSTRAINT FK_topic_has_best_reply
-    FOREIGN KEY (topic_id, best_reply_id)
-    REFERENCES replies(topic_id, reply_id)
+    FOREIGN KEY (best_reply_id)
+    REFERENCES replies(reply_id)
 ;
+
+
+-- *** TRIGGER: safety net : best reply must belong to the same topic_categories
+DELIMITER //
+CREATE TRIGGER ensure_best_reply_belongs_to_topic
+BEFORE UPDATE ON topics
+FOR EACH ROW
+BEGIN
+    IF NEW.best_reply_id IS NOT NULL
+       AND NOT (NEW.best_reply_id <=> OLD.best_reply_id)
+       AND NOT EXISTS (SELECT 1 FROM replies
+                       WHERE reply_id = NEW.best_reply_id
+                         AND topic_id = NEW.topic_id) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Best reply must belong to the same topic';
+    END IF;
+END//
+DELIMITER ;
 
 
 
