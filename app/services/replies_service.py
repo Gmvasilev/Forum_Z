@@ -1,43 +1,86 @@
-# TODO: reply service (business logic)
+from exceptions.app_errors import ForbiddenError, NotFoundError
 from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
+from models.topic import TopicDetail
 from repositories import replies_repository
 from services import topics_service, users_service
 
 
-def get_reply(reply_id: int) -> ReplyResponse | None:
+def get_reply(reply_id: int, user: dict | None = None) -> ReplyResponse | None:
+    """None if the reply doesn't exist or its topic is hidden from this user (private topic)."""
     row = replies_repository.get_by_id(reply_id)
     if row is None:
         return None
-    return ReplyResponse.from_query_result(*row)
 
-def get_replies(topic_id: int) -> list[ReplyResponse]:
-    #Waiting for topics_services.get_topic exists, so it can be called first
-    #missing topic raises NotFoundError cause in this case it returns a empty list[]
+    reply = ReplyResponse.from_query_result(*row)
+
+    if topics_service.get_topic(reply.topic_id, user) is None:
+        return None
+
+    return reply
+
+
+def get_replies(topic_id: int, user: dict | None = None) -> list[ReplyResponse]:
+    _load_topic(topic_id, user)
+
     rows = replies_repository.get_by_topic(topic_id)
+
     return [ReplyResponse.from_query_result(*row) for row in rows]
 
-def create_reply(topic_id: int, data: ReplyCreate, user_id: int) -> ReplyResponse:
-    #for the first part i need the get topic again to be able to check if a topic exists
-    #second i need to check if a topic is locked
-    #3rd i need to check if a user is blocked
 
-    reply_id = replies_repository.create_reply(data.content, topic_id, user_id)
-    return get_reply(reply_id)
+def create_reply(topic_id: int, data: ReplyCreate, user: dict) -> ReplyResponse:
+    topic = _load_topic(topic_id, user)
+    _ensure_not_blocked(user)
 
-def delete_reply(user_id: int, reply_id, role: str) -> bool | None:
-    reply = get_reply(reply_id)
+    if topic.is_locked:
+        raise ForbiddenError("This topic is locked")
+
+    reply_id = replies_repository.create_reply(data.content, topic_id, user["user_id"])
+
+    return _stored_reply(reply_id)
+
+
+def update_reply(user: dict, reply_id: int, data: ReplyUpdate) -> ReplyResponse:
+    reply = _load_reply(reply_id, user)
+
+    if reply.author_id != user["user_id"]:
+        raise ForbiddenError("You can only edit your own replies")
+    _ensure_not_blocked(user)
+
+    replies_repository.update_reply(reply_id, data.content)
+
+    return _stored_reply(reply_id)
+
+
+def delete_reply(user: dict, reply_id: int) -> None:
+    reply = _load_reply(reply_id, user)
+
+    if reply.author_id != user["user_id"] and user.get("role") != "admin":
+        raise ForbiddenError("Not allowed to delete this reply")
+
+    replies_repository.delete_reply(reply_id)
+# Helpers
+
+def _load_topic(topic_id: int, user: dict | None) -> TopicDetail:
+    """A topic that is missing or hidden from this user (private) is reported as 'not found'."""
+    topic = topics_service.get_topic(topic_id, user)
+    if topic is None:
+        raise NotFoundError(f"Topic {topic_id} not found")
+
+    return topic
+
+
+def _load_reply(reply_id: int, user: dict | None) -> ReplyResponse:
+    reply = get_reply(reply_id, user)
     if reply is None:
-        return None
-    if reply.author_id != user_id and role != "admin":
-        return False
-    return replies_repository.delete_reply(reply_id)
+        raise NotFoundError(f"Reply {reply_id} not found")
 
-def update_reply(user_id: int , reply_id: int, data: ReplyResponse) -> ReplyResponse | bool | None:
-    reply = get_reply(reply_id)
-    if reply is None:
-        return None
-    if reply.author_id != user_id:
-        return False
-    #TODO: need to write a users_service.get_user check to see if user is blocked here
-    replies_repository.update_reply(reply_id,data)
-    return get_reply(reply_id)
+    return reply
+
+
+def _ensure_not_blocked(user: dict) -> None:
+    if users_service.is_blocked(user["user_id"]):
+        raise ForbiddenError("Blocked users can't post replies")
+
+
+def _stored_reply(reply_id: int) -> ReplyResponse:
+    return ReplyResponse.from_query_result(*replies_repository.get_by_id(reply_id))
