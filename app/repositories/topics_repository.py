@@ -40,7 +40,7 @@ _UPDATABLE_COLUMNS = ("title", "content", "category_id")
 # Reads
 #-----------------------------------------------------------------------------------------------------------------------
 
-def get_all(query: TopicListQuery, user_id: int, is_admin: bool) -> tuple[list[tuple], int]:
+def get_all(query: TopicListQuery, user_id: int | None, is_admin: bool) -> tuple[list[tuple], int]:
 
     where, params = _build_where(query, user_id, is_admin)
 
