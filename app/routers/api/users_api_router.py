@@ -21,10 +21,10 @@ from services import users_service, auth_service
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
 
 
-UNATHORIZED_HTTP_EXCEPTION = HTTPException(
-    status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Invalid or expired session"
-)
+# UNATHORIZED_HTTP_EXCEPTION = HTTPException(
+#     status_code=status.HTTP_401_UNAUTHORIZED,
+#     detail="Invalid or expired session"
+# )
 
 
 # ---------------- PUBLIC ------------------
@@ -48,8 +48,9 @@ def top10():
 
 
 # ------------------ USER ------------------
-#TODO full activity   /me/activiry get topics + replies (COULD)
-
+#TODO: get_personal_activity   /me/activiry get topics + replies (COULD)
+#TODO: get_user_activity  /{username}/activity get ropics + replies (COULD)
+#TODO: upload profile pic (COULD)
 @users_api_router.get("/me", response_model=UserFullOut)
 def personal_profile_info(user_data = Depends(require_auth)):
     
@@ -85,6 +86,8 @@ def delete_personal_profile(user_data:dict = Depends(require_auth)):
 
 
 # ----------------- ADMIN -----------------
+
+#TODO: all_users /"" qery params ( username, email, firstn, lastn)
 # --- Search by username, email, or first name 
 @users_api_router.get("", response_model=list[UserPublicOut])
 def all_users(user_data = Depends(authenticate)):

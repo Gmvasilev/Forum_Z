@@ -9,10 +9,10 @@ from routers.api.api_helpers import require_guest, require_auth
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
 
-UNATHORIZED_HTTP_EXCEPTION = HTTPException(
-    status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Invalid or expired session"
-)
+# UNATHORIZED_HTTP_EXCEPTION = HTTPException(
+#     status_code=status.HTTP_401_UNAUTHORIZED,
+#     detail="Invalid or expired session"
+# )
 
 
 

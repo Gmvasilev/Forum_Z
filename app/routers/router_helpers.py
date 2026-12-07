@@ -18,7 +18,8 @@ from exceptions.database_errors import (
     UniqueConstraintError,
     DatabaseValidationError,
     InvalidInputError,
-    RefferenceNotFoundError
+    RefferenceNotFoundError,
+    NoAuthorizationAccessError
 )
 
 
@@ -106,7 +107,7 @@ def register_api_exception_handlers(app: FastAPI):
                 content={"detail": str(exc)},
             )
             
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
 
@@ -121,7 +122,7 @@ def register_api_exception_handlers(app: FastAPI):
                 content={"detail": str(exc)},
             )
             
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
 
@@ -136,7 +137,7 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
         
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
     @app.exception_handler(DatabaseError)
@@ -149,7 +150,7 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
     
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
     @app.exception_handler(InvalidInputError)
@@ -163,7 +164,7 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
         
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
     
     
@@ -177,5 +178,18 @@ def register_api_exception_handlers(app: FastAPI):
                 content={"detail": str(exc)}
             )
         
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
+        raise exc
+    
+    @app.exception_handler(NoAuthorizationAccessError)
+    def no_permission(request: Request, exc: NoAuthorizationAccessError):
+        """Action without permission -> 403 Forbiden"""
+        
+        if request.url.path.startswith("/api"):
+            return JSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={"detail": str(exc)}
+            )
+            
+        #TODO: add web handler  ( remove_raise)
         raise exc

@@ -18,4 +18,7 @@ class InvalidInputError(Exception):
     """Raised when input fails business-rule validation before hitting the database."""
     
 class RefferenceNotFoundError(Exception):
-    """Raised when refferences used for search, dont match anything"""
+    """Raised when refferences used for search, dont match anything."""
+    
+class NoAuthorizationAccessError(Exception):
+    """Raised when client wants to do something he is not allowed."""
