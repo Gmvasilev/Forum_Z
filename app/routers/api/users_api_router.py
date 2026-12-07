@@ -2,33 +2,35 @@
 
 from fastapi import (
     APIRouter,
+    Query,
     status,
-    Cookie,
-    Request,
-    Depends,
-    HTTPException
+    Depends
 )
-
 from typing import Annotated
-from models.user_models import UserIn, UserOut
+
+
+import models.user_models as u_m
 from routers.router_helpers import authenticate, is_admin
+from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
 
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
 
 
-UNATHORIZED_HTTP_EXCEPTION = HTTPException(
-    status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Invalid or expired session"
-)
+# UNATHORIZED_HTTP_EXCEPTION = HTTPException(
+#     status_code=status.HTTP_401_UNAUTHORIZED,
+#     detail="Invalid or expired session"
+# )
 
-
+# ----------------------------------------------------------------
+# -- PUBLIC 
+# ----------------------------------------------------------------
 
 
 # --- Create User ---
-@users_api_router.post("", response_model= UserOut)
-def register_user(new_user: UserIn):
+@users_api_router.post("", response_model= u_m.UserRatingOut)
+def register_user(new_user: u_m.UserIn, user_data = Depends(require_guest)):
 
     new_user.password = auth_service.hash_password(
         new_user.password.get_secret_value()
@@ -36,76 +38,85 @@ def register_user(new_user: UserIn):
     return users_service.create(new_user)
 
 
-
 # --- Top 10 users ---
-@users_api_router.get("/top", response_model=list[UserOut])
+@users_api_router.get("/top", response_model=list[u_m.UserRatingOut])
 def top10():
     return users_service.get_top10_users()
-    g
+
+
+
+
+
+# ----------------------------------------------------------------
+# -- USER 
+# ----------------------------------------------------------------
+
+#TODO: get_personal_activity   /me/activiry get topics + replies (COULD)
+#TODO: get_user_activity  /{username}/activity get ropics + replies (COULD)
+#TODO: upload profile pic (COULD)
+
+
+@users_api_router.get("/me", response_model=u_m.UserFullOut)
+def personal_profile_info(user_data = Depends(require_auth)):
+    
+    return users_service.get_user_fullinfo(user_data)
+    
+    
+@users_api_router.patch("/me", response_model = u_m.UserFullOut)
+def update_personal_profile(update_data: u_m.UserUpdate, user_data:dict = Depends(require_auth)):
+    
+    username = user_data.get("username")
+    
+    auth_service.try_login(
+        username,
+        update_data.current_password.get_secret_value()
+    )
+    
+    if update_data.new_password is not None:
+        update_data.new_password = auth_service.hash_password(
+            update_data.new_password.get_secret_value()
+        )
+    
+    return users_service.update_user(username, update_data)
+    
+
+@users_api_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_personal_profile(user_data:dict = Depends(require_auth)):
+    
+    username = user_data.get("username")
+    
+    users_service.deactivate_user(username)
+
+
+
+# ----------------------------------------------------------------
+# -- ADMIN
+# ----------------------------------------------------------------
 
 
 # --- Search by username, email, or first name 
-@users_api_router.get("", response_model=list[UserOut])
-def all_users(user_data = Depends(authenticate)):
-    """
-    Not Authenticated: see top 10 users + like/dislike ratio
-    Authorized: see all users sorted()
-    Admin: able to search (username, email, first name or last name.)
-    """
+@users_api_router.get("", response_model=list[u_m.UserFullOut])
+def all_users(
+    search: Annotated[u_m.UserSearchQuery, Query()],       
+    user_data = Depends(require_admin)
+):
+    return users_service.get_all_users(search.get_search_fields())
+
+
+@users_api_router.put("/{username}/access", status_code=status.HTTP_200_OK)
+def set_user_blocked_status(username: str, status: u_m.UserBlockedStatus ,user_data=Depends(require_admin)):
+    users_service.set_user_blocked_status(username, status.is_blocked)
     
-    if user_data is None:
-        pass
-        #see top 10 users + like/dislike ratio
-    elif is_admin(user_data):
-        pass
-    else:
-        pass
-    
-    # unathorized users can see top 10 users 
-    # check_for authorization (admin) -> Unathorized 
-    # check for authentication , add query params(username, email, first name (default None))
-    pass
+
+@users_api_router.put("/{username}/role", status_code=status.HTTP_200_OK)
+def change_user_role(username: str, new_role: u_m.UserRoleUpdate, user_data=Depends(require_admin)):
+    users_service.set_user_role(username , new_role.role)
 
 
 
+# ----------------------------------------------------------------
+# -- MULTILEVEL ( different behavior based on authorization)
+# ----------------------------------------------------------------
 
-# --- Read current user
-@users_api_router.get("/me", response_model= UserOut)
-def get_current_user_info():
-    # check for authentication -> Unathorized
-    pass
-  
-# -- Update User Data ---
-@users_api_router.patch("/me")
-def update_current_user_data():
-    pass
-
-# -- Change User Password --
-@users_api_router.put("/me/password")
-def change_current_user_password():
-    # check for authentication -> Unathorized
-    pass
-
-
-@users_api_router.delete("/me")
-def delete_current_user():
-    # check for authentication -> Unathorized
-    pass
-
-    
-    
-    
-    
-# ---------------------------------------------------------------------------
-# -- ADMIN operations
-# ---------------------------------------------------------------------------
-
-# -- Delete User --
-@users_api_router.delete("/{user_id}")
-def admin_only_delete_user():
-    
-    # check for admin rights
-    # soft delete user
-    pass
-
+#TODO /users/{username} get
 

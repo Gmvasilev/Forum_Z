@@ -53,15 +53,20 @@ def _execute(
             cursor = conn.cursor()
             cursor.execute(sql, sql_params)
 
+
+            # save row_count before commit, because it resets it
+            if mode == QueryMode.ROWCOUNT:
+                row_count = cursor.rowcount
+            
             if connection is None and mode != QueryMode.FETCH:
                 conn.commit()
                 
             if mode == QueryMode.FETCH:
-                return list(cursor)
+                return cursor.fetchall()
             elif mode == QueryMode.LASTROWID:
                 return cursor.lastrowid
             elif mode == QueryMode.ROWCOUNT:
-                return cursor.rowcount > 0
+                return row_count > 0
             return cursor
         
         except Error as e:
@@ -182,6 +187,7 @@ def _parse_mariadb_error(e: Error) -> str:
         return "The database server is currently unavailable. Please try again later."
 
     # 5. GLOBAL FALLBACK FOR UNHANDLED ERRORS
+    print(str(e))
     return "A database error occurred. Please contact support."
 
 

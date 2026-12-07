@@ -18,6 +18,8 @@ from exceptions.database_errors import (
     UniqueConstraintError,
     DatabaseValidationError,
     InvalidInputError,
+    RefferenceNotFoundError,
+    NoAuthorizationAccessError
 )
 
 from exceptions.app_errors import AppError
@@ -63,7 +65,7 @@ def authenticate(request: Request, response: Response) -> dict | None:
             value = new_access_token,
             httponly=True,
             samesite="lax",
-            max_age=settings.access_token_expire_minutes
+            max_age=settings.access_token_expire_minutes * 60 * 2
         )
         
         return user_data_db
@@ -72,6 +74,8 @@ def authenticate(request: Request, response: Response) -> dict | None:
         return None
 
     return user_data
+
+
 
 
 def is_admin(user_data: dict):
@@ -84,6 +88,8 @@ def is_admin(user_data: dict):
 
 
 
+
+
 def register_api_exception_handlers(app: FastAPI):
     """Register shared JSON error handlers on an API router. Call once per API router (users, auth, topics, etc.); 
     web routers are unaffected.
@@ -93,7 +99,7 @@ def register_api_exception_handlers(app: FastAPI):
 
 
     @app.exception_handler(UniqueConstraintError)
-    async def unique_constraint_handler(request: Request, exc: UniqueConstraintError):
+    def unique_constraint_handler(request: Request, exc: UniqueConstraintError):
         """Duplicate username or email (and etc..) (MariaDB errno 1062) -> 409 Conflict."""
         
         if request.url.path.startswith("/api/"):
@@ -102,13 +108,13 @@ def register_api_exception_handlers(app: FastAPI):
                 content={"detail": str(exc)},
             )
             
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
 
 
     @app.exception_handler(DatabaseUnavailableError)
-    async def database_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
+    def database_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
         """Database server unreachable (errno 2002/2003/2006/2013) -> 503 Service Unavailable."""
         
         if request.url.path.startswith("/api/"):
@@ -117,12 +123,12 @@ def register_api_exception_handlers(app: FastAPI):
                 content={"detail": str(exc)},
             )
             
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
 
     @app.exception_handler(DatabaseValidationError)
-    async def db_validation_handler(request: Request, exc: DatabaseValidationError):
+    def db_validation_handler(request: Request, exc: DatabaseValidationError):
         """Other DB constraint failures (check constraints, FK violations) -> 400 Bad Request."""
         
         if request.url.path.startswith("/api/"):
@@ -132,11 +138,11 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
         
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
     @app.exception_handler(DatabaseError)
-    async def database_error_handler(request: Request, exc: DatabaseError):
+    def database_error_handler(request: Request, exc: DatabaseError):
         """Unexpected database error -> 500 Internal Server Error."""
         if request.url.path.startswith("/api/"):
             return JSONResponse(
@@ -145,11 +151,11 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
     
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
 
     @app.exception_handler(InvalidInputError)
-    async def invalid_input_handler(request: Request, exc: InvalidInputError):
+    def invalid_input_handler(request: Request, exc: InvalidInputError):
         """Business-rule validation failure before hitting the database -> 400 Bad Request."""
         
         if request.url.path.startswith("/api/"):
@@ -159,8 +165,13 @@ def register_api_exception_handlers(app: FastAPI):
             )
         
         
-        #TODO: add web handler
+        #TODO: add web handler ( remove_raise)
         raise exc
+    
+    
+    @app.exception_handler(RefferenceNotFoundError)
+    def refference_not_found(request: Request, exc: RefferenceNotFoundError):
+        """Searching by refference that cannot be found -> 404 Not Found."""
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError):
@@ -174,3 +185,24 @@ def register_api_exception_handlers(app: FastAPI):
         #TODO: add web handler
         raise exc
         
+        if request.url.path.startswith("/api"):
+            return JSONResponse(
+                status_code=status.HTTP_404_NOT_FOUND,
+                content={"detail": str(exc)}
+            )
+        
+        #TODO: add web handler ( remove_raise)
+        raise exc
+    
+    @app.exception_handler(NoAuthorizationAccessError)
+    def no_permission(request: Request, exc: NoAuthorizationAccessError):
+        """Action without permission -> 403 Forbiden"""
+        
+        if request.url.path.startswith("/api"):
+            return JSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={"detail": str(exc)}
+            )
+            
+        #TODO: add web handler  ( remove_raise)
+        raise exc

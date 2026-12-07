@@ -5,15 +5,14 @@ from models.user_models import UserLogin
 from services import auth_service
 from config import settings
 
-from routers.router_helpers import authenticate
-from routers.api.api_helpers import require_guest
+from routers.api.api_helpers import require_guest, require_auth
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 
 
-UNATHORIZED_HTTP_EXCEPTION = HTTPException(
-    status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Invalid or expired session"
-)
+# UNATHORIZED_HTTP_EXCEPTION = HTTPException(
+#     status_code=status.HTTP_401_UNAUTHORIZED,
+#     detail="Invalid or expired session"
+# )
 
 
 
@@ -28,7 +27,7 @@ def login(
     
     result = auth_service.login(
         login_data.username,
-        login_data.password
+        login_data.password.get_secret_value()
     )
     
     if result is None:
@@ -45,7 +44,7 @@ def login(
         value = access_token,
         httponly=True,
         samesite="lax",
-        max_age=settings.access_token_expire_minutes
+        max_age=settings.access_token_expire_minutes * 60 * 2
     )
     
     response.set_cookie(
@@ -53,7 +52,7 @@ def login(
         value=refresh_token,
         httponly=True,
         samesite="lax",
-        max_age=settings.refresh_token_expire_secconds
+        max_age=settings.refresh_token_expire_seconds
     )
     
     
@@ -62,16 +61,12 @@ def login(
 @auth_api_router.delete("/current", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
     response: Response,
-    user_data: dict | None = Depends(authenticate)
+    user_data: dict | None = Depends(require_auth)
 ):
-    """Deletes th"""
   
-  
-    #-- if user found
-    if user_data is not None:
-        auth_service.revoke_refresh_token(user_data.get("user_id"))
+    auth_service.revoke_refresh_token(user_data)
         
-        
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")
     return response

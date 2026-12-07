@@ -36,7 +36,7 @@ def revoke_user_refresh_token(user_id: int):
         SET
             is_revoked = TRUE
         WHERE
-            user_id = ?
+            user_id = ? 
         """,
         (user_id, )
     )

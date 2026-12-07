@@ -66,7 +66,7 @@ def insert(user_data: dict[str, Any]):
 
 
 
-def get_active_user_by_username(username: str) -> tuple:
+def get_user_by_username(username: str) -> tuple:
     """Returns (user_id, username, password_hash, user_role)\n
         or None if NOT found or deactivated."""
     
@@ -87,12 +87,37 @@ def get_active_user_by_username(username: str) -> tuple:
         (username, )
     )
     
-    if not user_row[0]: # No result
+    if not user_row or not user_row[0]: # No result
         return None
     
-    print(user_row)
-    
     return user_row[0]
+
+
+def get_user_full_by_username(username: str) -> tuple:
+    
+    result = read_query(
+        """
+        SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username,
+            u.email,
+            u_r.user_role,
+            u.created_at,
+            u.is_blocked,
+            u.is_confirmed
+        FROM
+            users u
+        JOIN user_roles u_r
+            ON u.user_role_id = u_r.user_role_id
+        WHERE
+            username = ?
+        """,
+        (username, )
+    )
+    
+    return result[0] if result[0] else None
 
 
 def get_status(user_id: int) -> bool:
@@ -152,4 +177,114 @@ def get_user_leaderboard_data() -> list[tuple]:
     )
     
     return result if result[0] else []
+
+
+
+def update_user_by_username(username: str, changes: dict):
     
+    if not changes:
+        return False
+    
+    set_parts = []
+    params = []
+    
+    for column, value in changes.items():
+        set_parts.append(f"{column} = ?")
+        params.append(value)
+        
+    params.append(username)
+
+    set_clause = ", ".join(set_parts)
+    
+    return update_query(
+        f"""
+        UPDATE 
+            users
+        SET 
+            {set_clause}
+        WHERE 
+            username = ?
+        """,
+        tuple(params)
+    )
+    
+def set_user_is_blocked(username: str, is_blocked: bool):
+    return update_query(
+        """
+        UPDATE
+            users
+        SET
+            is_blocked = ?
+        WHERE
+            username = ?
+        """,
+        (is_blocked, username)
+    )
+    
+    
+def set_user_role(username: str, role: str):
+    return update_query(
+        """
+        UPDATE
+            users
+        SET
+            user_role_id = (
+                SELECT
+                    user_role_id
+                FROM
+                    user_roles
+                WHERE
+                    user_role = ?
+            )
+        WHERE
+            username = ?
+        """,
+        (role, username)
+    )
+        
+def deactivate_user(username: str):
+    
+    return update_query(
+        """
+        UPDATE
+            users
+        SET
+            is_deactivated = True
+        WHERE
+            username = ?
+        """,
+        (username, ) 
+    )
+    
+
+def search_users(search_data: dict):
+    where_parts = []   
+    params = []
+    
+    for column, value in search_data.items():
+        where_parts.append(f"{column} LIKE ?")
+        params.append(f"%{value}%")
+        
+    where_clause =  f"WHERE  {' AND '.join(where_parts) }" if where_parts else ""
+
+    return read_query(
+        f"""
+        SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username,
+            u.email,
+            u_r.user_role,
+            u.created_at,
+            u.is_blocked,
+            u.is_confirmed
+        FROM
+            users u
+        JOIN
+            user_roles u_r
+            ON u.user_role_id = u_r.user_role_id
+        {where_clause}
+        """,
+        tuple(params)
+    )

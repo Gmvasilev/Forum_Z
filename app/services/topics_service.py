@@ -1,7 +1,7 @@
-from app.models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
-from app.exceptions.database_errors import InvalidInputError
-from app.models.topic import TopicCreate
-from app.repositories import topics_repository, users_repository, replies_repository
+from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
+from exceptions.database_errors import InvalidInputError
+from models.topic import TopicCreate
+from repositories import topics_repository, users_repository, replies_repository
 from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
 from exceptions.database_errors import InvalidInputError
 from models.topic import TopicCreate

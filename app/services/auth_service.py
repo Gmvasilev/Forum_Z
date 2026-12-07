@@ -10,6 +10,7 @@ import hashlib
 import secrets
 from typing import Any
 
+from exceptions.database_errors import DatabaseValidationError
 from config import settings
 from repositories import users_repository, auth_repository
 from exceptions import auth_errors
@@ -17,16 +18,15 @@ from exceptions import auth_errors
 
 
 
-def login(username: str, password: str) -> tuple[str, str] | None:
+def login(username: str, password) -> tuple[str, str] | None:
     """ Returns tuple(jwt_token, refresh_token) or None on fail"""
     
-    user_data = users_repository.get_active_user_by_username(username)
+    user_data = users_repository.get_user_by_username(username)
     
     if user_data is None:
         return None
     
     user_id, username, password_hash, user_role = user_data
-    
     if not _verify_password(password, password_hash):
         return None
     
@@ -38,7 +38,7 @@ def login(username: str, password: str) -> tuple[str, str] | None:
     # save token hash in db
     refresh_token_hash = _hash_refresh_token(refresh_token)
     expires = _generate_utc_based_expiration_date(
-        timedelta(seconds=settings.refresh_token_expire_secconds)
+        timedelta(seconds=settings.refresh_token_expire_seconds)
     )
     
     auth_repository.grant_user_refresh_token(
@@ -49,6 +49,18 @@ def login(username: str, password: str) -> tuple[str, str] | None:
 
     return (jwt_token, refresh_token)
 
+
+def try_login(username: str, password: str):
+    """Func doesnt return anything , raises error on fail"""
+    
+    user_data = users_repository.get_user_by_username(username)
+    if user_data is None:
+        return False
+    
+    _, username, password_hash, _ = user_data
+    
+    if not _verify_password(password, password_hash):
+        raise DatabaseValidationError("Current password is wrong.")
 
 
 def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:
@@ -190,13 +202,13 @@ def _generate_jwt_payload(user_id: int, username: str, user_role: str) -> dict[s
 # -- Refresh token ------------------------------
 #------------------------------------------------
 
-def revoke_refresh_token(user_id: int) -> bool:
+def revoke_refresh_token(user_data: dict) -> bool:
     """Revoke the refresh token for user.
 
     Returns whether a matching record was found and updated.
     Safe to call even if the token was already revoked or never existed.
     """
-    return auth_repository.revoke_user_refresh_token(user_id)
+    return auth_repository.revoke_user_refresh_token(user_data.get("user_id"))
 
 
 def _create_refresh_token() -> str:
@@ -222,7 +234,6 @@ def _generate_utc_based_expiration_date(time: timedelta) -> datetime:
     return datetime.now(timezone.utc) + time
 
 
-\
     
     
     
