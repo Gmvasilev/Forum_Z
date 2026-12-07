@@ -87,7 +87,7 @@ def get_user_by_username(username: str) -> tuple:
         (username, )
     )
     
-    if not user_row[0]: # No result
+    if not user_row or not user_row[0]: # No result
         return None
     
     return user_row[0]
