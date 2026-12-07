@@ -4,15 +4,11 @@ from fastapi import (
     APIRouter,
     Query,
     status,
-    Cookie,
-    Request,
-    Depends,
-    HTTPException
+    Depends
 )
 from typing import Annotated
 
 
-from exceptions.database_errors import DatabaseValidationError
 import models.user_models as u_m
 from routers.router_helpers import authenticate, is_admin
 from routers.api.api_helpers import require_auth, require_admin, require_guest
