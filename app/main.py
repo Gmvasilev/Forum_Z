@@ -40,7 +40,7 @@ app.include_router(auth_api_router)
 # todo: other web routers
 
 
-DEBUG = True
+DEBUG = False
 
 # *** Run Server ***
 if __name__ == "__main__":
