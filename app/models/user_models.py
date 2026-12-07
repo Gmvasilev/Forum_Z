@@ -10,7 +10,8 @@ from pydantic import (
     EmailStr,
     SecretStr,
     AfterValidator,
-    model_validator
+    model_validator,
+    field_validator
 )
 
 
@@ -100,22 +101,24 @@ class UserIn(BaseModel):
     
 class UserUpdate(BaseModel):
     
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "current_password": "",
-                "first_name": None,
-                "last_name": None,
-                "email": None,
-                "new_password": None
-            }
-        }
-    )
     current_password: PasswordLogin
-    first_name: FirstName | None = None
-    last_name: LastName | None = None
-    email: Email | None = None
-    new_password: PasswordCreate | None = None
+    first_name: FirstName | None = Field(default=None, examples=[""])
+    last_name: LastName | None = Field(default=None, examples=[""])
+    email: Email | None = Field(default=None, examples=[""])
+    new_password: PasswordCreate | None = Field(default=None, examples=[""])
+    
+    @field_validator(
+        "first_name",
+        "last_name",
+        "email",
+        "new_password",
+        mode="before"
+    )
+    @classmethod
+    def empty_string_to_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
     
     @model_validator(mode="after")
     def at_least_one_field(self):
@@ -125,14 +128,14 @@ class UserUpdate(BaseModel):
     
     def get_changed_fields(self) -> dict:
         changes: dict = {}
-        if self.first_name is not None:
+        if self.first_name:
             changes["first_name"] = self.first_name
-        if self.last_name is not None:
+        if self.last_name:
             changes["last_name"] = self.last_name
-        if self.email is not None:
+        if self.email:
             changes["email"] = self.email
-        if self.new_password is not None:
-            changes["password_hash"] = self.new_password.get_secret_value()
+        if self.new_password:
+            changes["password_hash"] = self.new_password
         return changes
     
 
