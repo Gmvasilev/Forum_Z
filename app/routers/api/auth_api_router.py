@@ -63,10 +63,10 @@ def logout(
     response: Response,
     user_data: dict | None = Depends(require_auth)
 ):
-    """Deletes th"""
   
     auth_service.revoke_refresh_token(user_data)
         
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")
     return response
