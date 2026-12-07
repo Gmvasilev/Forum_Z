@@ -68,14 +68,16 @@ def update_personal_profile(update_data: UserUpdate, user_data:dict = Depends(re
     
     
     if update_data.new_password is not None:
-        update_data.new_password = auth_service.hash_password(update_data.new_password)
+        update_data.new_password = auth_service.hash_password(
+            update_data.new_password.get_secret_value()
+        )
     
     return users_service.update_user(username, update_data)
     
     
 
 @users_api_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_data:dict = Depends(require_auth)):
+def delete_personal_profile(user_data:dict = Depends(require_auth)):
     
     username = user_data.get("username")
     
