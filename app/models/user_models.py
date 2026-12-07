@@ -1,7 +1,6 @@
 from datetime import datetime
-from enum import Enum
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -13,6 +12,7 @@ from pydantic import (
     model_validator,
     field_validator
 )
+
 
 
 # ------------------------------------------------------------------------
@@ -84,7 +84,11 @@ PasswordLogin = Annotated[
 # -   Pydantic Models
 # ------------------------------------------------------------------------
 
-# -- --- --- IN --- --- -- #
+
+# -- --- --- IN --- --- -- ## -- --- --- IN --- --- -- #
+# -- --- --- IN --- --- -- ## -- --- --- IN --- --- -- #
+# -- --- --- IN --- --- -- ## -- --- --- IN --- --- -- #
+
 
 class UserLogin(BaseModel):
     username: Username
@@ -99,8 +103,8 @@ class UserIn(BaseModel):
     password: PasswordCreate
     #todo add password_confirm checked in the front end
     
-class UserUpdate(BaseModel):
     
+class UserUpdate(BaseModel):
     current_password: PasswordLogin
     first_name: FirstName | None = Field(default=None, examples=[""])
     last_name: LastName | None = Field(default=None, examples=[""])
@@ -126,7 +130,7 @@ class UserUpdate(BaseModel):
             raise ValueError("At least one field is required to Update.")
         return self
     
-    def get_changed_fields(self) -> dict:
+    def get_update_fields(self) -> dict:
         changes: dict = {}
         if self.first_name:
             changes["first_name"] = self.first_name
@@ -138,15 +142,58 @@ class UserUpdate(BaseModel):
             changes["password_hash"] = self.new_password
         return changes
     
+class UserSearchQuery(BaseModel):
+    first_name: FirstName | None = Field(default=None, examples=[""])
+    last_name: LastName | None = Field(default=None, examples=[""])
+    email: str | None = Field(default=None, examples=[""])
+    username: Username | None = Field(default=None, examples=[""])
+    
+    @field_validator(
+        "first_name",
+        "last_name",
+        "email",
+        "username",
+        mode="before"
+    )
+    @classmethod
+    def empty_string_to_none(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+    
+    def get_search_fields(self) -> dict:
+        changes: dict = {}
+        if self.first_name:
+            changes["first_name"] = self.first_name
+        if self.last_name:
+            changes["last_name"] = self.last_name
+        if self.email:
+            changes["email"] = self.email
+        if self.username:
+            changes["username"] = self.username
+        return changes
+    
+    
+class UserBlockedStatus(BaseModel):
+    is_blocked: bool
+    
+    
+class UserRoleUpdate(BaseModel):
+    role: Literal["user", "admin"]
 
 
-# -- --- --- OUT --- --- -- #
+
+
+# -- --- --- OUT --- --- -- ## -- --- --- OUT --- --- -- #
+# -- --- --- OUT --- --- -- ## -- --- --- OUT --- --- -- #
+# -- --- --- OUT --- --- -- ## -- --- --- OUT --- --- -- #
+    
     
 class UserIdMixin(BaseModel):
     """Mixin class for multiple inheritance to achieve id as first attribute."""
     user_id: PositiveId
     
-class UserPublicOut(UserIdMixin):
+class UserRatingOut(UserIdMixin):
     username: Username
     rating: float  # likes/disslikes ratio
     
@@ -159,6 +206,7 @@ class UserPublicOut(UserIdMixin):
         )
 
 class UserFullOut(UserIdMixin):
+    user_id: PositiveId
     first_name: FirstName
     last_name: LastName
     username: Username
@@ -198,8 +246,8 @@ class UserFullOut(UserIdMixin):
     
     
 
-class UserWithPostsOut(UserPublicOut):
-    posts_ids: list[int] #TODO: list of Posts with id + title
+# class UserWithPostsOut(UserRatingOut):
+#     posts_ids: list[int] #TODO: list of Posts with id + title
 
 
     

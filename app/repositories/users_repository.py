@@ -207,6 +207,39 @@ def update_user_by_username(username: str, changes: dict):
         """,
         tuple(params)
     )
+    
+def set_user_is_blocked(username: str, is_blocked: bool):
+    return update_query(
+        """
+        UPDATE
+            users
+        SET
+            is_blocked = ?
+        WHERE
+            username = ?
+        """,
+        (is_blocked, username)
+    )
+    
+    
+def set_user_role(username: str, role: str):
+    return update_query(
+        """
+        UPDATE
+            users
+        SET
+            user_role_id = (
+                SELECT
+                    user_role_id
+                WHERE
+                    user_role = ?
+            )
+        WHERE
+            username = ?
+        """,
+        (role, username)
+        
+    )
         
 def deactivate_user(username: str):
     
@@ -222,3 +255,35 @@ def deactivate_user(username: str):
         (username, ) 
     )
     
+
+def search_users(search_data: dict):
+    where_parts = []   
+    params = []
+    
+    for column, value in search_data.items():
+        where_parts.append(f"{column} LIKE ?")
+        params.append(f"%{value}%")
+        
+    where_clause =  f"WHERE  {' AND '.join(where_parts) }" if where_parts else ""
+
+    return read_query(
+        f"""
+        SELECT
+            u.user_id,
+            u.first_name,
+            u.last_name,
+            u.username,
+            u.email,
+            u_r.user_role,
+            u.created_at,
+            u.is_blocked,
+            u.is_confirmed
+        FROM
+            users u
+        JOIN
+            user_roles u_r
+            ON u.user_role_id = u_r.user_role_id
+        {where_clause}
+        """,
+        tuple(params)
+    )

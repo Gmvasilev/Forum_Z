@@ -1,4 +1,4 @@
-from models.user_models import UserIn, UserPublicOut, UserFullOut, UserUpdate
+from models.user_models import UserIn, UserRatingOut, UserFullOut, UserUpdate
 from repositories import users_repository
 from exceptions.database_errors import RefferenceNotFoundError
 import math, heapq
@@ -10,11 +10,11 @@ def cnt_active_users() -> int:
 
 
 
-def create(user: UserIn) -> UserPublicOut:
+def create(user: UserIn) -> UserRatingOut:
     
     user_id = users_repository.insert(user.model_dump())
     
-    return UserPublicOut(
+    return UserRatingOut(
         user_id=user_id,
         username= user.username,
         rating=0
@@ -22,7 +22,7 @@ def create(user: UserIn) -> UserPublicOut:
     
 
 #= test cases: (no users in the db) , ()
-def get_top10_users() -> list[UserPublicOut]:
+def get_top10_users() -> list[UserRatingOut]:
     
     users_data = users_repository.get_user_leaderboard_data()
     
@@ -41,7 +41,7 @@ def get_top10_users() -> list[UserPublicOut]:
     )
     
     return [
-        UserPublicOut.from_query_result(
+        UserRatingOut.from_query_result(
             *row
         )
         for row in top_10
@@ -62,7 +62,7 @@ def get_user_fullinfo(user_data: dict):
 #= test cases: (user not found , wrong_password, blank update fields)
 def update_user(username: str, update_data: UserUpdate):
     
-    users_repository.update_user_by_username(username, update_data.get_changed_fields())
+    users_repository.update_user_by_username(username, update_data.get_update_fields())
     
     return UserFullOut.from_query_result(
         *users_repository.get_user_full_by_username(username)
@@ -73,6 +73,16 @@ def deactivate_user(username: str):
     
     if not users_repository.deactivate_user(username):
         raise RefferenceNotFoundError(f"Couldn't delete user {username}.")
+    
+#= test cases (user not found, setting the correct status, not chaning the status when its the same)
+def set_user_blocked_status(username: str, is_blocked: bool):
+    if not users_repository.set_user_is_blocked(username, is_blocked):
+        raise RefferenceNotFoundError(f"User \"{username}\" not found. Blocking user failed.")
+
+#= test cases (user not found , setting the correct role, not chaning the role when its the same)
+def set_user_role(username: str, role: str):
+    if not users_repository.set_user_role(username, role):
+        raise RefferenceNotFoundError(f"User \"{username}\" not found. Setting user role failed")
   
     
 def _calculate_rating(likes: int, dislikes: int) -> float:
@@ -84,3 +94,12 @@ def _calculate_rating(likes: int, dislikes: int) -> float:
 
     return round((likes / total) * math.sqrt(total), 2)
     
+def get_all_users(user_data: dict):
+    result = users_repository.search_users(user_data)
+
+    return [
+        UserFullOut.from_query_result(
+            *row
+        )
+        for row in result
+    ]
