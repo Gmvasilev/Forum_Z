@@ -143,23 +143,10 @@ class UserUpdate(BaseModel):
         return changes
     
 class UserSearchQuery(BaseModel):
-    first_name: FirstName | None = Field(default=None, examples=[""])
-    last_name: LastName | None = Field(default=None, examples=[""])
-    email: str | None = Field(default=None, examples=[""])
-    username: Username | None = Field(default=None, examples=[""])
-    
-    @field_validator(
-        "first_name",
-        "last_name",
-        "email",
-        "username",
-        mode="before"
-    )
-    @classmethod
-    def empty_string_to_none(cls, value):
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value
+    first_name: str | None = None
+    last_name: str | None = None
+    email: str | None = None
+    username: str | None = None
     
     def get_search_fields(self) -> dict:
         changes: dict = {}

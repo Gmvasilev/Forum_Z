@@ -109,12 +109,12 @@ def all_users(
 
 @users_api_router.put("/{username}/access", status_code=status.HTTP_200_OK)
 def set_user_blocked_status(username: str, status: u_m.UserBlockedStatus ,user_data=Depends(require_admin)):
-    users_service.set_user_blocked_status(username, status)
+    users_service.set_user_blocked_status(username, status.is_blocked)
     
 
 @users_api_router.put("/{username}/role", status_code=status.HTTP_200_OK)
 def change_user_role(username: str, new_role: u_m.UserRoleUpdate, user_data=Depends(require_admin)):
-    users_service.set_user_role(username , new_role)
+    users_service.set_user_role(username , new_role.role)
 
 
 

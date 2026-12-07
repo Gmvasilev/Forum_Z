@@ -231,6 +231,8 @@ def set_user_role(username: str, role: str):
             user_role_id = (
                 SELECT
                     user_role_id
+                FROM
+                    user_roles
                 WHERE
                     user_role = ?
             )
@@ -238,7 +240,6 @@ def set_user_role(username: str, role: str):
             username = ?
         """,
         (role, username)
-        
     )
         
 def deactivate_user(username: str):
