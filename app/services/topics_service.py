@@ -90,10 +90,7 @@ def get_all(query: TopicListQuery, user: dict | None = None) -> Page[TopicListIt
 
     user_id = user['sub'] if user else None
 
-    rows = topics_repository.get_all(query, user_id)
-
-    total = topics_repository.count_all(query, user_id)
-
+    rows, total = topics_repository.get_all(query, user_id, _is_admin_token(user))
 
     return Page[TopicListItem](
         items = [TopicListItem.from_row(row) for row in rows],
@@ -157,6 +154,10 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     return True
 
 
+def cnt_topics():
+    return topics_repository.count_topics()
+
+
 def lock_topic(user: dict | None, topic_id: int, is_locked: bool) -> TopicDetail | bool | None :
 
     topic = _load_visible(topic_id, user)
@@ -180,7 +181,7 @@ def set_private(user: dict | None, topic_id: int, is_private: bool) -> TopicDeta
     if not _can_modify(topic, user):
         return False
 
-    topics_repository.set_private(topic_id, is_private)
+    topics_repository.set_is_private(topic_id, is_private)
 
     return _detail(topic_id)
 
@@ -215,7 +216,4 @@ def clear_best_reply(user: dict | None, topic_id: int) -> bool | None:
 
     topics_repository.set_best_reply(topic_id, None)
     return True
-#TODO Add functions for locking/unlocking, setting/removing best_reply, setting private/public
 
-def cnt_topics():
-    return topics_repository.count_topics()

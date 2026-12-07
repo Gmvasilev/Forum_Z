@@ -22,6 +22,7 @@ from exceptions.database_errors import (
     NoAuthorizationAccessError
 )
 
+from exceptions.app_errors import AppError
 
 def authenticate(request: Request, response: Response) -> dict | None:
     """Register exception handlers that return API or Web responses based on the request path."""
@@ -171,6 +172,18 @@ def register_api_exception_handlers(app: FastAPI):
     @app.exception_handler(RefferenceNotFoundError)
     def refference_not_found(request: Request, exc: RefferenceNotFoundError):
         """Searching by refference that cannot be found -> 404 Not Found."""
+
+    @app.exception_handler(AppError)
+    async def app_error_handler(request: Request, exc: AppError):
+        """NotFoundError -> 404, ForbiddenError -> 403, other AppError -> its status_code."""
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": exc.message},
+            )
+
+        #TODO: add web handler
+        raise exc
         
         if request.url.path.startswith("/api"):
             return JSONResponse(
