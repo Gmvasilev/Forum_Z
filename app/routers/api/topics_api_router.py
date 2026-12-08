@@ -1,10 +1,11 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query
 from starlette import status
 from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, TopicCreate, TopicUpdate, TopicLockRequest, \
      TopicVisibilityRequest, BestReplyRequest
 from routers.router_helpers import authenticate
 from services import topics_service
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError
 
 
 topics_api_router = APIRouter(prefix = '/topics', tags=["Topics"])
@@ -19,7 +20,7 @@ def list_topics(query: Annotated[TopicListQuery, Query()], user: dict = Depends(
 def get_topic(topic_id: int, user: dict = Depends(authenticate)):
     topic = topics_service.get_topic(topic_id, user)
     if topic is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="Topic not found.")
+        raise RefferenceNotFoundError("Topic not found.")
     return topic
 
 
@@ -33,21 +34,21 @@ def update_topic(topic_id: int, data: TopicUpdate, user: dict = Depends(authenti
     update_result = topics_service.update_topic(topic_id, user, data)
 
     if update_result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found.")
+        raise RefferenceNotFoundError("Topic not found.")
     if update_result is False:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="You do not have permission to perform this action.")
+        raise AuthorizationError("You do not have permission to perform this action.")
 
     return update_result
 
-@topics_api_router.delete("/{topic_id}", response_model=TopicDetail, status_code=status.HTTP_204_NO_CONTENT)
+@topics_api_router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_topic(topic_id: int, user: dict = Depends(authenticate)):
      delete_result = topics_service.delete_topic(topic_id, user)
 
      if delete_result is None:
-         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="Topic not found.")
+        raise RefferenceNotFoundError("Topic not found.")
+
      if delete_result is False:
-         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="You do not have permission to perform this action.")
+        raise AuthorizationError("You do not have permission to perform this action.")
 
 
 # --------------------- state changes ----------------------------------------------------------------------------------
@@ -68,8 +69,6 @@ def set_best_reply(topic_id: int, data: BestReplyRequest, user: dict = Depends(a
     return topics_service.set_best_reply(user, topic_id, data.reply_id)
 
 
-@topics_api_router.delete("/{topic_id}/best-reply", response_model=TopicDetail,
-                          status_code=status.HTTP_204_NO_CONTENT
-                          )
+@topics_api_router.delete("/{topic_id}/best-reply",status_code=status.HTTP_204_NO_CONTENT)
 def clear_best_reply(topic_id: int, user: dict = Depends(authenticate)):
     topics_service.clear_best_reply(user, topic_id)
