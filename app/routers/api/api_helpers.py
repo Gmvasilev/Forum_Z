@@ -3,6 +3,7 @@ from routers.router_helpers import authenticate
 
 from fastapi import Depends
 from exceptions.app_errors import AuthenticationError, AuthorizationError
+from services import users_service
 
 
 def require_auth(user_data: dict | None = Depends(authenticate)):
@@ -33,4 +34,10 @@ def require_guest(
     if user_data is not None:
         raise AuthorizationError("You cannot perform this action while logged in.")
         
+    return user_data
+
+def ensure_not_blocked(user_data: dict = Depends(require_auth)):
+    user_data = users_service.load_user(user_data)
+    if user_data.get('is_blocked'):
+        raise AuthorizationError("User is blocked")
     return user_data

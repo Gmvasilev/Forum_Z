@@ -12,27 +12,6 @@ def _is_admin_token(user: dict | None) -> bool:
     """Extracts the role from the token for reading. Role for writing will be handled by _load_user instead."""
     return bool(user) and user['role'] == 'admin'
 
-
-def _load_user(user: dict | None) -> dict | None:
-    if not user:
-        return None
-
-    status = users_repository.get_status(user['user_id'])
-    if status is None:
-        return None
-
-    role, is_blocked, is_deactivated = status
-    if is_deactivated:
-        return None
-
-    return {
-        "user_id": user['user_id'],
-        "is_admin": role == 'admin',
-        "is_blocked": bool(is_blocked)
-    }
-
-
-
 def _can_view(topic: StoredTopic, user: dict | None) -> bool:
 
     if not topic.is_private:

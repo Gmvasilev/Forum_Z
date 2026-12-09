@@ -1,6 +1,6 @@
 from models.user_models import UserIn, UserRatingOut, UserFullOut, UserUpdate
 from repositories import users_repository
-from exceptions.app_errors import RefferenceNotFoundError
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, RefferenceNotFoundError
 import math, heapq
 
 
@@ -103,3 +103,21 @@ def get_all_users(user_data: dict):
         )
         for row in result
     ]
+def load_user(user: dict | None) -> dict | None:
+    """
+    Get the user's current user_id, admin role and blocked status from the database.
+    """
+
+    status = users_repository.get_status(user.get('user_id'))
+    if status is None:
+        raise RefferenceNotFoundError("User not found")
+
+    role, is_blocked = status
+
+    return {
+        "user_id": user.get('user_id'),
+        "username": user.get('username'),
+        "is_admin": role == 'admin',
+        "is_blocked": bool(is_blocked)
+    }
+

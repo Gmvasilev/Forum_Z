@@ -29,7 +29,6 @@ def get_replies(topic_id: int, user: dict | None = None) -> list[ReplyResponse]:
 
 def create_reply(topic_id: int, data: ReplyCreate, user: dict) -> ReplyResponse:
     topic = _load_topic(topic_id, user)
-    _ensure_not_blocked(user)
 
     if topic.is_locked:
         raise ResourceLockedError("This topic is locked")
@@ -44,7 +43,6 @@ def update_reply(user: dict, reply_id: int, data: ReplyUpdate) -> ReplyResponse:
 
     if reply.author_id != user["user_id"]:
         raise AuthorizationError("You can only edit your own replies")
-    _ensure_not_blocked(user)
 
     replies_repository.update_reply(reply_id, data.content)
 
@@ -68,19 +66,12 @@ def _load_topic(topic_id: int, user: dict | None) -> TopicDetail:
 
     return topic
 
-
 def _load_reply(reply_id: int, user: dict | None) -> ReplyResponse:
     reply = get_reply(reply_id, user)
     if reply is None:
         raise RefferenceNotFoundError(f"Reply {reply_id} not found")
 
     return reply
-
-
-def _ensure_not_blocked(user: dict) -> None:
-    if users_service.is_blocked(user["user_id"]):
-        raise AuthorizationError("Blocked users can't post replies")
-
 
 def _stored_reply(reply_id: int) -> ReplyResponse:
     return ReplyResponse.from_query_result(*replies_repository.get_by_id(reply_id))

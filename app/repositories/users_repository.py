@@ -123,13 +123,14 @@ def get_status(user_id: int) -> tuple | None:
         """
         SELECT
             u_r.user_role,
-            u.is_blocked,
-            u.is_deactivated
+            u.is_blocked
         FROM 
             users u
         JOIN user_roles u_r ON u.user_role_id = u_r.user_role_id
         WHERE 
             u.user_id = ?
+        AND
+            u.is_deactivated = FALSE
         """,
         (user_id,)
     )
