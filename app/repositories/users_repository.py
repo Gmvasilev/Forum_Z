@@ -120,21 +120,24 @@ def get_user_full_by_username(username: str) -> tuple:
     return result[0] if result[0] else None
 
 
-def get_status(user_id: int) -> bool:
+def get_status(user_id: int) -> tuple | None:
 
     result = read_query(
         """
         SELECT
-            u.is_blocked
+            u_r.user_role,
+            u.is_blocked,
+            u.is_deactivated
         FROM 
             users u
+        JOIN user_roles u_r ON u.user_role_id = u_r.user_role_id
         WHERE 
             u.user_id = ?
         """,
         (user_id,)
     )
 
-    return bool(result) #TODO: check this Pavel Shahov, i thinks its giving wrong result (Tsvetelin Istatkov) + func name is to abstract
+    return result[0] if result else None
 
 
 
