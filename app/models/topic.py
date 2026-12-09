@@ -1,11 +1,10 @@
-#from _pyrepl import content
 from datetime import datetime
 from pydantic import BaseModel, StrictBool, ConfigDict, Field, model_validator
 from typing import Annotated, Generic, TypeVar
 from enum import Enum
 
-TopicTitle = Annotated[str, Field(min_length= 2, max_length= 128)]
-TopicContent = Annotated[str, Field(min_length= 2, max_length= 8192)]
+TopicTitle = Annotated[str, Field(min_length= 16, max_length= 128)]
+TopicContent = Annotated[str, Field(min_length= 32, max_length= 8192)]
 PositiveId = Annotated[int, Field(gt=0)]
 Username = Annotated[str, Field(min_length= 2, max_length= 16, pattern=r"^[A-Za-z0-9_]+$")]
 
@@ -63,14 +62,14 @@ class TopicListQuery(StrictInput):
         return (self.page - 1) * self.limit
 
 
-class TopicCreate(BaseModel):
+class TopicCreate(StrictInput):
     title: TopicTitle
     content: TopicContent
     is_private: StrictBool = False
     category_id: PositiveId
 
 
-class TopicUpdate(BaseModel):
+class TopicUpdate(StrictInput):
     title: TopicTitle | None = None
     content: TopicContent | None = None
     category_id: PositiveId | None = None
