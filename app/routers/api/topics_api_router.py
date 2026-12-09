@@ -32,7 +32,7 @@ def update_topic(topic_id: int, data: TopicUpdate, user: dict = Depends(require_
     update_result = topics_service.update_topic(topic_id, user, data)
     return update_result
 
-@topics_api_router.delete("/{topic_id}", response_model=TopicDetail, status_code=status.HTTP_204_NO_CONTENT)
+@topics_api_router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_topic(topic_id: int, user: dict = Depends(require_auth)):
     topics_service.delete_topic(topic_id, user)
 
@@ -55,8 +55,6 @@ def set_best_reply(topic_id: int, data: BestReplyRequest, user: dict = Depends(r
     return topics_service.set_best_reply(topic_id, user, data.reply_id)
 
 
-@topics_api_router.delete("/{topic_id}/best-reply", response_model=TopicDetail,
-                          status_code=status.HTTP_204_NO_CONTENT
-                          )
+@topics_api_router.delete("/{topic_id}/best-reply", status_code=status.HTTP_204_NO_CONTENT)
 def clear_best_reply(topic_id: int, user: dict = Depends(require_auth)):
     topics_service.clear_best_reply(topic_id, user)

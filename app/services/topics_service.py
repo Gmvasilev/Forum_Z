@@ -1,5 +1,5 @@
-from exceptions.App_errors import ForbiddenError, NotFoundError
-from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
+from exceptions.app_errors import AuthorizationError, RefferenceNotFoundError
+from models.topic import TopicCreate, TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
 from repositories import topics_repository, users_repository, replies_repository
 
 
@@ -117,7 +117,7 @@ def get_topic(topic_id: int, user: dict | None = None) -> TopicDetail | None:
 
     topic = _load_visible(topic_id, user)
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
 
     return _detail(topic_id)
 
@@ -125,7 +125,7 @@ def get_topic(topic_id: int, user: dict | None = None) -> TopicDetail | None:
 def create_topic(user: dict | None, data: TopicCreate) -> TopicDetail | None:
     actor = _load_user(user)
     if not _can_create(actor):
-        raise ForbiddenError('You do not have permission to create this topic.')
+        raise AuthorizationError('You do not have permission to create this topic.')
 
     _ensure_category_exists(data.category_id)
 
@@ -142,10 +142,10 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
 
     if not _can_modify(topic, _load_user(user)):
-        raise ForbiddenError('You do not have permission to modify this topic.')
+        raise AuthorizationError('You do not have permission to modify this topic.')
 
     changes = data.model_dump(exclude_none = True)
 
@@ -162,10 +162,10 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
 
     if not _can_delete(topic, _load_user(user)):
-        raise ForbiddenError('You do not have permission to delete this topic.')
+        raise AuthorizationError('You do not have permission to delete this topic.')
 
     topics_repository.delete_topic(topic_id)
 
@@ -181,9 +181,9 @@ def lock_topic(topic_id: int, user: dict | None, is_locked: bool) -> TopicDetail
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
     if not _can_lock(user):
-        raise ForbiddenError('You do not have permission to perform this action.')
+        raise AuthorizationError('You do not have permission to perform this action.')
 
     topics_repository.set_locked(topic_id, is_locked)
 
@@ -195,9 +195,9 @@ def set_private(topic_id: int, user: dict | None, is_private: bool) -> TopicDeta
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        raise ForbiddenError("You do not have permission to modify this topic's visibility.")
+        raise AuthorizationError("You do not have permission to modify this topic's visibility.")
 
     topics_repository.set_is_private(topic_id, is_private)
 
@@ -209,9 +209,9 @@ def set_best_reply(topic_id: int, user: dict | None, reply_id: int) -> TopicDeta
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        raise ForbiddenError("You do not have permission to perform this action.")
+        raise AuthorizationError("You do not have permission to perform this action.")
 
     reply = replies_repository.get_by_id(reply_id)
 
@@ -228,9 +228,9 @@ def clear_best_reply(topic_id: int, user: dict | None) -> bool | None:
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        raise NotFoundError("The topic does not exist")
+        raise RefferenceNotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        raise ForbiddenError("You do not have permission to perform this action.")
+        raise AuthorizationError("You do not have permission to perform this action.")
 
     topics_repository.set_best_reply(topic_id, None)
     return True
