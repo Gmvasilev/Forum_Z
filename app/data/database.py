@@ -21,13 +21,17 @@ class QueryMode(Enum):
 
 def _get_connection() -> Connection:
     
-    return connect(
-        user=settings.db_user,
-        password=settings.db_password,
-        host=settings.db_host,
-        port=settings.db_port,
-        database=settings.db_name
-    )
+    # handled here so both _execute and start_transaction report an unreachable database
+    try:
+        return connect(
+            user=settings.db_user,
+            password=settings.db_password,
+            host=settings.db_host,
+            port=settings.db_port,
+            database=settings.db_name
+        )
+    except Error as e:
+        raise DatabaseUnavailableError(_parse_mariadb_error(e)) from e
     
     
 def _execute(

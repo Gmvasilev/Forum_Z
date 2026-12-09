@@ -61,11 +61,12 @@ def validate_refresh_token(user_id: int, refresh_token_hash: str, current_time: 
         AND r_t.token_hash = ? 
         AND r_t.expires_at > ?
         AND r_t.is_revoked = FALSE
+        AND u.is_deactivated = FALSE
         """,
         (user_id, refresh_token_hash, current_time)
     )
     
-    return res[0] or None
+    return res[0] if res else None
     
     
     

@@ -114,7 +114,7 @@ def get_user_full_by_username(username: str) -> tuple:
         (username, )
     )
     
-    return result[0] if result[0] else None
+    return result[0] if result else None
 
 
 def get_status(user_id: int) -> tuple | None:
@@ -161,8 +161,8 @@ def get_user_leaderboard_data() -> list[tuple]:
         SELECT
             u.user_id,
             u.username,
-            COUNT(CASE WHEN r.reaction = 'like' THEN 1 END) AS likes,
-            COUNT(CASE WHEN r.reaction = 'dislike' THEN 1 END) AS dislikes
+            COUNT(CASE WHEN r.reaction = 1 THEN 1 END) AS likes,
+            COUNT(CASE WHEN r.reaction = 0 THEN 1 END) AS dislikes
         FROM users u
         JOIN replies rep
             ON rep.author_id = u.user_id
@@ -177,7 +177,7 @@ def get_user_leaderboard_data() -> list[tuple]:
         """
     )
     
-    return result if result[0] else []
+    return result
 
 
 

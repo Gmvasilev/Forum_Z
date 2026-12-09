@@ -3,6 +3,7 @@
 from fastapi import (
     APIRouter,
     Query,
+    Response,
     status,
     Depends
 )
@@ -12,6 +13,7 @@ from typing import Annotated
 import models.user_models as u_m
 from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
+from exceptions import app_errors
 
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
@@ -62,10 +64,11 @@ def update_personal_profile(update_data: u_m.UserUpdate, user_data:dict = Depend
     
     username = user_data.get("username")
     
-    auth_service.try_login(
+    if not auth_service.try_login(
         username,
         update_data.current_password.get_secret_value()
-    )
+    ):
+        raise app_errors.AuthenticationError("Invalid username or password")
     
     if update_data.new_password is not None:
         update_data.new_password = auth_service.hash_password(
@@ -76,11 +79,14 @@ def update_personal_profile(update_data: u_m.UserUpdate, user_data:dict = Depend
     
 
 @users_api_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
-def delete_personal_profile(user_data:dict = Depends(require_auth)):
+def delete_personal_profile(response: Response, user_data:dict = Depends(require_auth)):
     
     username = user_data.get("username")
     
     users_service.deactivate_user(username)
+    auth_service.revoke_refresh_token(user_data)
+    response.delete_cookie("access_token")
+    response.delete_cookie("refresh_token")
 
 
 
