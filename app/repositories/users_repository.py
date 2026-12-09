@@ -2,13 +2,10 @@ from data.database import (
     read_query,
     insert_query,
     update_query,
-    delete_query,
     start_transaction
 )
 
 from typing import Any
-from exceptions.database_errors import DatabaseValidationError
-
 DEFAULT_USER_ROLE = "user"
 
 

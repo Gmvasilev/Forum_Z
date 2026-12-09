@@ -1,7 +1,5 @@
 from exceptions.App_errors import ForbiddenError, NotFoundError
 from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
-from exceptions.database_errors import InvalidInputError
-from models.topic import TopicCreate
 from repositories import topics_repository, users_repository, replies_repository
 
 
@@ -86,7 +84,7 @@ def _load_visible(topic_id: int, user: dict | None = None) -> StoredTopic | None
 
 def _ensure_category_exists(category_id: int) -> None:
     if not topics_repository.check_category_exists(category_id):
-        raise InvalidInputError('The category does not exist')
+        raise RefferenceNotFoundError('The category does not exist')
 
 
 def _detail(topic_id: int) -> TopicDetail | None:
@@ -218,7 +216,7 @@ def set_best_reply(topic_id: int, user: dict | None, reply_id: int) -> TopicDeta
     reply = replies_repository.get_by_id(reply_id)
 
     if reply is None or reply[1] != topic_id:
-        raise InvalidInputError("The reply does not belong to this topic.")
+        raise ReferenceError("The reply does not belong to this topic.")
 
     topics_repository.set_best_reply(topic_id, reply_id)
 

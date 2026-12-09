@@ -5,6 +5,7 @@ from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, Topic
      TopicVisibilityRequest, BestReplyRequest
 from routers.api.api_helpers import require_admin, require_auth
 from services import topics_service
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError
 
 
 topics_api_router = APIRouter(prefix = '/api/topics', tags=["Topics"])

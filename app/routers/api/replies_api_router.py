@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
 from routers.api.api_helpers import require_auth
 from routers.router_helpers import authenticate
 from services import replies_service
+from exceptions.app_errors import RefferenceNotFoundError
 
 # /api/replies/{reply_id}
 replies_api_router = APIRouter(prefix="/api/replies", tags=["Replies"])
@@ -30,7 +31,7 @@ def create_reply(topic_id: int, data: ReplyCreate, user: dict = Depends(require_
 def get_reply(reply_id: int, user: dict | None = Depends(authenticate)):
     reply = replies_service.get_reply(reply_id, user)
     if reply is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reply not found")
+        raise RefferenceNotFoundError("Reply not found.")
 
     return reply
 

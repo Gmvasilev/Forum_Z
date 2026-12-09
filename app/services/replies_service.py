@@ -1,4 +1,4 @@
-from exceptions.app_errors import ForbiddenError, NotFoundError
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, ResourceLockedError
 from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
 from models.topic import TopicDetail
 from repositories import replies_repository
@@ -32,7 +32,7 @@ def create_reply(topic_id: int, data: ReplyCreate, user: dict) -> ReplyResponse:
     _ensure_not_blocked(user)
 
     if topic.is_locked:
-        raise ForbiddenError("This topic is locked")
+        raise ResourceLockedError("This topic is locked")
 
     reply_id = replies_repository.create_reply(data.content, topic_id, user["user_id"])
 
@@ -43,7 +43,7 @@ def update_reply(user: dict, reply_id: int, data: ReplyUpdate) -> ReplyResponse:
     reply = _load_reply(reply_id, user)
 
     if reply.author_id != user["user_id"]:
-        raise ForbiddenError("You can only edit your own replies")
+        raise AuthorizationError("You can only edit your own replies")
     _ensure_not_blocked(user)
 
     replies_repository.update_reply(reply_id, data.content)
@@ -55,7 +55,7 @@ def delete_reply(user: dict, reply_id: int) -> None:
     reply = _load_reply(reply_id, user)
 
     if reply.author_id != user["user_id"] and user.get("role") != "admin":
-        raise ForbiddenError("Not allowed to delete this reply")
+        raise AuthorizationError("Not allowed to delete this reply")
 
     replies_repository.delete_reply(reply_id)
 # Helpers
@@ -64,7 +64,7 @@ def _load_topic(topic_id: int, user: dict | None) -> TopicDetail:
     """A topic that is missing or hidden from this user (private) is reported as 'not found'."""
     topic = topics_service.get_topic(topic_id, user)
     if topic is None:
-        raise NotFoundError(f"Topic {topic_id} not found")
+        raise RefferenceNotFoundError(f"Topic {topic_id} not found")
 
     return topic
 
@@ -72,14 +72,14 @@ def _load_topic(topic_id: int, user: dict | None) -> TopicDetail:
 def _load_reply(reply_id: int, user: dict | None) -> ReplyResponse:
     reply = get_reply(reply_id, user)
     if reply is None:
-        raise NotFoundError(f"Reply {reply_id} not found")
+        raise RefferenceNotFoundError(f"Reply {reply_id} not found")
 
     return reply
 
 
 def _ensure_not_blocked(user: dict) -> None:
     if users_service.is_blocked(user["user_id"]):
-        raise ForbiddenError("Blocked users can't post replies")
+        raise AuthorizationError("Blocked users can't post replies")
 
 
 def _stored_reply(reply_id: int) -> ReplyResponse:

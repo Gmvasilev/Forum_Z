@@ -10,10 +10,10 @@ import hashlib
 import secrets
 from typing import Any
 
-from exceptions.database_errors import DatabaseValidationError
 from config import settings
 from repositories import users_repository, auth_repository
-from exceptions import auth_errors
+from exceptions.app_errors import DatabaseValidationError
+from exceptions import handled_errors
 
 
 
@@ -160,9 +160,9 @@ def decode_access_token(token: str) -> dict:
         )
         
     except jwt_exceptions.ExpiredSignatureError:
-        raise auth_errors.AccessTokenExpiredError("JWT access token expired!")
+        raise handled_errors.AccessTokenExpiredError("JWT access token expired!")
     except jwt_exceptions.InvalidTokenError:
-        raise auth_errors.AccessTokenInvalidError("Received JWT is corrupted or forged!")
+        raise handled_errors.AccessTokenInvalidError("Received JWT is corrupted or forged!")
         
     return payload
 
@@ -182,7 +182,7 @@ def extract_payload_from_expired_token(token: str) -> dict:
             options={"verify_exp": False} # skip time check
         )
     except jwt_exceptions.InvalidTokenError:
-        raise auth_errors.AccessTokenInvalidError("Received JWT is corrupted or forged!")
+        raise handled_errors.AccessTokenInvalidError("Received JWT is corrupted or forged!")
     
     return payload
     

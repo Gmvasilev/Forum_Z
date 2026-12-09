@@ -1,7 +1,6 @@
 from data.database import (
     read_query,
     update_query,
-    exists_query
 )
 
 from datetime import datetime

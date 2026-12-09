@@ -1,4 +1,4 @@
-from exceptions.app_errors import ForbiddenError, NotFoundError
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError
 from models.reactions import ReactionResponse, ReactionType
 from models.reply import ReplyResponse
 from models.topic import TopicDetail
@@ -45,20 +45,20 @@ def _load_reply_and_topic(reply_id: int, user: dict | None) -> tuple[ReplyRespon
     A hidden private topic is reported as 'not found' on purpose, so its existence isn't leaked."""
     reply = replies_service.get_reply(reply_id, user)
     if reply is None:
-        raise NotFoundError(f"Reply {reply_id} not found")
+        raise RefferenceNotFoundError(f"Reply {reply_id} not found")
 
     topic = topics_service.get_topic(reply.topic_id, user)
     if topic is None:
-        raise NotFoundError(f"Reply {reply_id} not found")
+        raise RefferenceNotFoundError(f"Reply {reply_id} not found")
 
     return reply, topic
 
 
 def _ensure_can_react(user: dict, reply: ReplyResponse, topic: TopicDetail) -> None:
     if topic.is_locked:
-        raise ForbiddenError("This topic is locked")
+        raise AuthorizationError("This topic is locked")
     if reply.author_id == user["user_id"]:
-        raise ForbiddenError("You can't react to your own reply")
+        raise AuthorizationError("You can't react to your own reply")
 
 
 def _build_response(reply_id: int, user_id: int | None) -> ReactionResponse:
