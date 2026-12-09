@@ -1,7 +1,6 @@
+from exceptions.App_errors import ForbiddenError, NotFoundError
 from models.topic import TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
 from repositories import topics_repository, users_repository, replies_repository
-from models.topic import TopicCreate
-from exceptions.app_errors import RefferenceNotFoundError
 
 
 # ----------------------------------------------------------------------------------------------
@@ -14,35 +13,53 @@ def _is_admin_token(user: dict | None) -> bool:
     return bool(user) and user['role'] == 'admin'
 
 
+def _load_user(user: dict | None) -> dict | None:
+    if not user:
+        return None
+
+    status = users_repository.get_status(user['user_id'])
+    if status is None:
+        return None
+
+    role, is_blocked, is_deactivated = status
+    if is_deactivated:
+        return None
+
+    return {
+        "user_id": user['user_id'],
+        "is_admin": role == 'admin',
+        "is_blocked": bool(is_blocked)
+    }
+
+
+
 def _can_view(topic: StoredTopic, user: dict | None) -> bool:
 
     if not topic.is_private:
         return True
     if not user:
         return False
-    if topic.author_id == user['sub'] or _is_admin_token(user):
+    if topic.author_id == user['user_id'] or _is_admin_token(user):
         return True
 
-    return topics_repository.is_accepted_invitee(topic.topic_id, user['sub'])
+    return topics_repository.is_accepted_invitee(topic.topic_id, user['user_id'])
 
 
 def _can_create(user: dict | None) -> bool:
-    status = users_repository.get_status(user['sub'])
-    return user is not None and not status
+    return user is not None and not user["is_blocked"]
 
 
 def _can_modify(topic: StoredTopic, user: dict | None) -> bool:
-    status = users_repository.get_status(user['sub'])
     return (
         user is not None
-        and not status
-        and user['sub'] == topic.author_id
+        and not user["is_blocked"]
+        and user['user_id'] == topic.author_id
     )
 
 
 def _can_delete(topic: StoredTopic, user: dict | None) -> bool:
     """The author or any admin (being blocked still allows you to delete your own topics)."""
-    return user is not None and (user['role'] == 'admin' or topic.author_id == user['sub'])
+    return user is not None and (user['role'] == 'admin' or user['user_id'] == topic.author_id)
 
 
 def _can_lock(user: dict | None) -> bool:
@@ -74,7 +91,7 @@ def _detail(topic_id: int) -> TopicDetail | None:
 
     row = topics_repository.get_detail(topic_id)
 
-    return TopicDetail.from_row(*row) if row else None
+    return TopicDetail.from_row(row) if row else None
 
 
 # -----------------------------------------------------------------------------------------------------------------------
@@ -84,7 +101,7 @@ def _detail(topic_id: int) -> TopicDetail | None:
 
 def get_all(query: TopicListQuery, user: dict | None = None) -> Page[TopicListItem]:
 
-    user_id = user['sub'] if user else None
+    user_id = user['user_id'] if user else None
 
     rows, total = topics_repository.get_all(query, user_id, _is_admin_token(user))
 
@@ -100,18 +117,23 @@ def get_topic(topic_id: int, user: dict | None = None) -> TopicDetail | None:
 
     topic = _load_visible(topic_id, user)
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
 
     return _detail(topic_id)
 
 
-def create_topic(user: dict | None, data: TopicCreate) -> TopicDetail | bool | None:
-    if not _can_create(user):
-        return False
+def create_topic(user: dict | None, data: TopicCreate) -> TopicDetail | None:
+    actor = _load_user(user)
+    if not _can_create(actor):
+        raise ForbiddenError('You do not have permission to create this topic.')
 
     _ensure_category_exists(data.category_id)
 
-    topic_id = topics_repository.create_topic(data.title, data.content, data.is_private, user["sub"], data.category_id)
+    topic_id = topics_repository.create_topic(
+        data.title, data.content,
+        data.is_private, user["user_id"],
+        data.category_id
+    )
 
     return _detail(topic_id)
 
@@ -120,10 +142,10 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
 
-    if not _can_modify(topic, user):
-        return False
+    if not _can_modify(topic, _load_user(user)):
+        raise ForbiddenError('You do not have permission to modify this topic.')
 
     changes = data.model_dump(exclude_none = True)
 
@@ -140,10 +162,10 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
 
-    if not _can_delete(topic, user):
-        return False
+    if not _can_delete(topic, _load_user(user)):
+        raise ForbiddenError('You do not have permission to delete this topic.')
 
     topics_repository.delete_topic(topic_id)
 
@@ -154,42 +176,42 @@ def cnt_topics():
     return topics_repository.count_topics()
 
 
-def lock_topic(user: dict | None, topic_id: int, is_locked: bool) -> TopicDetail | bool | None :
+def lock_topic(topic_id: int, user: dict | None, is_locked: bool) -> TopicDetail | bool | None :
 
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
     if not _can_lock(user):
-        return False
+        raise ForbiddenError('You do not have permission to perform this action.')
 
     topics_repository.set_locked(topic_id, is_locked)
 
     return _detail(topic_id)
 
 
-def set_private(user: dict | None, topic_id: int, is_private: bool) -> TopicDetail | bool | None:
+def set_private(topic_id: int, user: dict | None, is_private: bool) -> TopicDetail | bool | None:
 
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        return False
+        raise ForbiddenError("You do not have permission to modify this topic's visibility.")
 
     topics_repository.set_is_private(topic_id, is_private)
 
     return _detail(topic_id)
 
 
-def set_best_reply(user: dict | None, topic_id: int, reply_id: int) -> TopicDetail | bool | None:
+def set_best_reply(topic_id: int, user: dict | None, reply_id: int) -> TopicDetail | bool | None:
 
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        return False
+        raise ForbiddenError("You do not have permission to perform this action.")
 
     reply = replies_repository.get_by_id(reply_id)
 
@@ -201,14 +223,14 @@ def set_best_reply(user: dict | None, topic_id: int, reply_id: int) -> TopicDeta
     return _detail(topic_id)
 
 
-def clear_best_reply(user: dict | None, topic_id: int) -> bool | None:
+def clear_best_reply(topic_id: int, user: dict | None) -> bool | None:
     """Returns True when cleared (or set to None), None when not found and False when not allowed."""
     topic = _load_visible(topic_id, user)
 
     if topic is None:
-        return None
+        raise NotFoundError("The topic does not exist")
     if not _can_modify(topic, user):
-        return False
+        raise ForbiddenError("You do not have permission to perform this action.")
 
     topics_repository.set_best_reply(topic_id, None)
     return True
