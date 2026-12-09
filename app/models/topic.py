@@ -36,10 +36,6 @@ class BestReplyRequest(StrictInput):
     reply_id: PositiveId
 
 
-class TopicInviteRequest(StrictInput):
-    username: Username
-
-
 class TopicSortBy(str, Enum):
     CREATED_AT = 'created_at'
     REPLY_COUNT = 'reply_count'
@@ -156,23 +152,3 @@ class Page(BaseModel, Generic[T]):
     page: int = Field(ge=1)
     limit: int = Field(ge=1)
 
-
-class InvitationStatus(str, Enum):
-    PENDING = 'pending'
-    ACCEPTED = 'accepted'
-    DECLINED = 'declined'
-
-    @classmethod
-    def from_db(cls, is_accepted: int | None, answered_at: datetime | None) -> 'InvitationStatus':
-        if is_accepted == 1:
-            return cls.ACCEPTED
-        if answered_at is not None:
-            return cls.DECLINED
-        return cls.PENDING
-
-
-class InvitationResponse(BaseModel):
-    topic_id: PositiveId
-    user: UserSummary
-    status: InvitationStatus
-    answered_at: datetime | None = None
