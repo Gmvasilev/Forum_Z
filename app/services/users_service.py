@@ -1,6 +1,6 @@
 from models.user_models import UserIn, UserRatingOut, UserFullOut, UserUpdate
 from repositories import users_repository
-from exceptions.database_errors import RefferenceNotFoundError
+from exceptions.app_errors import RefferenceNotFoundError
 import math, heapq
 
 

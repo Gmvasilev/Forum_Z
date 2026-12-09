@@ -6,10 +6,10 @@ from mariadb import Connection, connect, Error
 
 
 from config import settings
-from exceptions.database_errors import (
+from exceptions.app_errors import (
     DatabaseValidationError,
     DatabaseUnavailableError,
-    UniqueConstraintError,
+    UniqueConstraintError
 )
 
 

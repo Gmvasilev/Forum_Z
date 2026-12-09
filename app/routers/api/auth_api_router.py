@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Cookie, Response,
 from models.user_models import UserLogin
 from services import auth_service
 from config import settings
+from exceptions.app_errors import AuthenticationError
 
 from routers.api.api_helpers import require_guest, require_auth
 auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
@@ -22,7 +23,7 @@ auth_api_router = APIRouter(prefix="/api/sessions", tags=["Authentication"])
 def login(
     login_data: UserLogin,
     response: Response,
-    user_data: dict | None = Depends(require_guest)
+    _: dict | None = Depends(require_guest)
 ):
     
     result = auth_service.login(
@@ -31,11 +32,7 @@ def login(
     )
     
     if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password"
-        )
-    
+        raise AuthenticationError("Invalid username or password")
     
     access_token, refresh_token = result
     
@@ -66,7 +63,7 @@ def logout(
   
     auth_service.revoke_refresh_token(user_data)
         
-    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.status_code=status.HTTP_204_NO_CONTENT
     response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")
     return response

@@ -10,7 +10,6 @@ from typing import Annotated
 
 
 import models.user_models as u_m
-from routers.router_helpers import authenticate, is_admin
 from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
 
@@ -18,10 +17,6 @@ from services import users_service, auth_service
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
 
 
-# UNATHORIZED_HTTP_EXCEPTION = HTTPException(
-#     status_code=status.HTTP_401_UNAUTHORIZED,
-#     detail="Invalid or expired session"
-# )
 
 # ----------------------------------------------------------------
 # -- PUBLIC 
