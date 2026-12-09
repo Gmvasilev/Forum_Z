@@ -5,7 +5,7 @@ from data.database import (
     delete_query,
     start_transaction
 )
-from models.topic import StoredTopic, TopicListQuery, SortOrder, TopicSortBy
+from models.topic import TopicListQuery, SortOrder, TopicSortBy
 
 # -----------------------------------------------------------------------------------------------------------------------
 # Fixed SQL fragments for building consistent queries.
@@ -46,7 +46,7 @@ def get_all(query: TopicListQuery, user_id: int | None, is_admin: bool) -> tuple
 
 
     order_by = (f"ORDER BY {_SORT_COLUMNS[query.sort_by]} {_SORT_DIRECTIONS[query.sort_order]},"
-                f"t.topic_id DESC")
+                "t.topic_id DESC")
 
     rows = read_query(f"SELECT {_LIST_COLUMNS} {_JOINS} {where} {order_by} LIMIT ? OFFSET ?",
                       (*params, query.limit, query.offset),
@@ -81,8 +81,8 @@ def get_detail(topic_id: int) -> tuple | None:
 
 def check_category_exists(category_id: int) -> bool:
     sql = '''SELECT COUNT(*)
-             FROM categories c
-             WHERE c.category_id = ?'''
+             FROM topic_categories t_c
+             WHERE t_c.category_id = ?'''
     params = (category_id,)
     rows = read_query(sql, params)
 
@@ -98,6 +98,17 @@ def is_accepted_invitee(topic_id: int, user_id: int) -> bool:
                       (topic_id, user_id))
 
     return bool(rows and rows[0][0])
+
+
+def count_topics() -> int:
+    return read_query(
+        """
+        SELECT
+            COUNT(*)
+        FROM
+            topics
+        """
+    )[0][0]
 
 #-----------------------------------------------------------------------------------------------------------------------
 # Writes
@@ -131,13 +142,15 @@ def update_topic(topic_id: int, changes: dict) -> bool:
     set_clause = ", ".join(f"{column} = ?" for column in columns)
 
     return update_query(
-        f"UPDATE topics SET {set_clause} = ? WHERE topic_id = ?",
+        f"UPDATE topics SET {set_clause} WHERE topic_id = ?",
         (*(changes[column] for column in columns), topic_id),
     )
 
 
 def delete_topic(topic_id: int) -> bool:
-    return delete_query('''DELETE FROM topics WHERE topic_id = ?''', (topic_id,))
+    with start_transaction() as conn:
+        update_query("UPDATE topics SET best_reply_id = NULL WHERE topic_id = ?", (topic_id,), conn)
+        return delete_query(f"DELETE FROM topics WHERE topic_id = ?", (topic_id,), conn)
 
 
 def set_locked(topic_id: int, is_locked: bool) -> bool:
@@ -177,7 +190,8 @@ def _visibility_filter(user_id: int | None, is_admin: bool) -> tuple[str, list]:
         """(t.is_private = 0
             OR t.author_id = ?
             OR EXISTS (SELECT 1 FROM topics_invited_users i
-            WHERE i.topic_id = t.topic_id AND i.user_id = ? AND i.is_accepted = 1)""",
+            WHERE i.topic_id = t.topic_id AND i.user_id = ? AND i.is_accepted = 1)
+            )""",
         [user_id, user_id]
     )
 
@@ -197,7 +211,7 @@ def _build_where(query: TopicListQuery, user_id: int | None, is_admin: bool) -> 
         conditions.append(visibility_sql)
         params.extend(visibility_params)
 
-    if query.category_id is None:
+    if query.category_id is not None:
         conditions.append('t.category_id = ?')
         params.append(query.category_id)
 
@@ -210,15 +224,4 @@ def _build_where(query: TopicListQuery, user_id: int | None, is_admin: bool) -> 
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ''
 
     return where, params
-#TODO Finish create_topic, update_topic, get_detail and future functions.
 
-
-def count_topics() -> int:
-    return read_query(
-        """
-        SELECT
-            COUNT(*)
-        FROM
-            topics
-        """
-    )[0][0]
