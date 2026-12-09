@@ -1,6 +1,6 @@
-from exceptions.app_errors import AuthorizationError, RefferenceNotFoundError
+from exceptions.app_errors import AuthorizationError, RefferenceNotFoundError, InvalidInputError
 from models.topic import TopicCreate, TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
-from repositories import topics_repository, users_repository, replies_repository
+from repositories import topics_repository, replies_repository
 
 
 # ----------------------------------------------------------------------------------------------
@@ -24,9 +24,6 @@ def _can_view(topic: StoredTopic, user: dict | None) -> bool:
     return topics_repository.is_accepted_invitee(topic.topic_id, user['user_id'])
 
 
-def _can_create(user: dict | None) -> bool:
-    return user is not None and not user["is_blocked"]
-
 
 def _can_modify(topic: StoredTopic, user: dict | None) -> bool:
     return (
@@ -39,10 +36,6 @@ def _can_modify(topic: StoredTopic, user: dict | None) -> bool:
 def _can_delete(topic: StoredTopic, user: dict | None) -> bool:
     """The author or any admin (being blocked still allows you to delete your own topics)."""
     return user is not None and (user['role'] == 'admin' or user['user_id'] == topic.author_id)
-
-
-def _can_lock(user: dict | None) -> bool:
-    return user is not None and user['role'] == 'admin'
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -102,9 +95,6 @@ def get_topic(topic_id: int, user: dict | None = None) -> TopicDetail | None:
 
 
 def create_topic(user: dict | None, data: TopicCreate) -> TopicDetail | None:
-    actor = _load_user(user)
-    if not _can_create(actor):
-        raise AuthorizationError('You do not have permission to create this topic.')
 
     _ensure_category_exists(data.category_id)
 
@@ -123,7 +113,7 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
     if topic is None:
         raise RefferenceNotFoundError("The topic does not exist")
 
-    if not _can_modify(topic, _load_user(user)):
+    if not _can_modify(topic, user(user)):
         raise AuthorizationError('You do not have permission to modify this topic.')
 
     changes = data.model_dump(exclude_none = True)
@@ -143,7 +133,7 @@ def delete_topic(topic_id: int, user: dict | None) -> bool | None:
     if topic is None:
         raise RefferenceNotFoundError("The topic does not exist")
 
-    if not _can_delete(topic, _load_user(user)):
+    if not _can_delete(topic, user):
         raise AuthorizationError('You do not have permission to delete this topic.')
 
     topics_repository.delete_topic(topic_id)
@@ -161,9 +151,6 @@ def lock_topic(topic_id: int, user: dict | None, is_locked: bool) -> TopicDetail
 
     if topic is None:
         raise RefferenceNotFoundError("The topic does not exist")
-    if not _can_lock(user):
-        raise AuthorizationError('You do not have permission to perform this action.')
-
     topics_repository.set_locked(topic_id, is_locked)
 
     return _detail(topic_id)
@@ -195,7 +182,7 @@ def set_best_reply(topic_id: int, user: dict | None, reply_id: int) -> TopicDeta
     reply = replies_repository.get_by_id(reply_id)
 
     if reply is None or reply[1] != topic_id:
-        raise ReferenceError("The reply does not belong to this topic.")
+        raise InvalidInputError("The reply does not belong to this topic.")
 
     topics_repository.set_best_reply(topic_id, reply_id)
 

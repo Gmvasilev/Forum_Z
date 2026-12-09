@@ -3,9 +3,8 @@ from fastapi import APIRouter, Depends, Query
 from starlette import status
 from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, TopicCreate, TopicUpdate, TopicLockRequest, \
      TopicVisibilityRequest, BestReplyRequest
-from routers.api.api_helpers import require_admin, require_auth
+from routers.api.api_helpers import require_admin, require_auth, require_not_blocked
 from services import topics_service
-from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError
 
 
 topics_api_router = APIRouter(prefix = '/api/topics', tags=["Topics"])
@@ -23,14 +22,15 @@ def get_topic(topic_id: int, user: dict = Depends(require_auth)):
 
 
 @topics_api_router.post("", response_model=TopicDetail, status_code=status.HTTP_201_CREATED)
-def create_topic(data: TopicCreate, user: dict = Depends(require_auth)):
+def create_topic(data: TopicCreate, user: dict = Depends(require_not_blocked)):
     return topics_service.create_topic(user, data)
 
 
 @topics_api_router.patch("/{topic_id}", response_model=TopicDetail)
-def update_topic(topic_id: int, data: TopicUpdate, user: dict = Depends(require_auth)):
+def update_topic(topic_id: int, data: TopicUpdate, user: dict = Depends(require_not_blocked)):
     update_result = topics_service.update_topic(topic_id, user, data)
     return update_result
+
 
 @topics_api_router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_topic(topic_id: int, user: dict = Depends(require_auth)):
@@ -46,15 +46,15 @@ def lock_topic(topic_id: int, data: TopicLockRequest, user: dict = Depends(requi
 
 
 @topics_api_router.put("/{topic_id}/visibility", response_model=TopicDetail)
-def set_topic_visibility(topic_id: int, data: TopicVisibilityRequest, user: dict = Depends(require_auth)):
-    topics_service.set_private(topic_id, user, data.is_private)
+def set_topic_visibility(topic_id: int, data: TopicVisibilityRequest, user: dict = Depends(require_not_blocked)):
+    return topics_service.set_private(topic_id, user, data.is_private)
 
 
 @topics_api_router.put("/{topic_id}/best-reply", response_model=TopicDetail)
-def set_best_reply(topic_id: int, data: BestReplyRequest, user: dict = Depends(require_auth)):
+def set_best_reply(topic_id: int, data: BestReplyRequest, user: dict = Depends(require_not_blocked)):
     return topics_service.set_best_reply(topic_id, user, data.reply_id)
 
 
 @topics_api_router.delete("/{topic_id}/best-reply", status_code=status.HTTP_204_NO_CONTENT)
-def clear_best_reply(topic_id: int, user: dict = Depends(require_auth)):
+def clear_best_reply(topic_id: int, user: dict = Depends(require_not_blocked)):
     topics_service.clear_best_reply(topic_id, user)

@@ -35,7 +35,7 @@ class RefferenceNotFoundError(AppError):
     
 class AuthorizationError(AppError):
     """403_FORBIDDEN. Raised when client wants to do something he is not allowed."""
-    status = status.HTTP_403_FORBIDDEN
+    status_code = status.HTTP_403_FORBIDDEN
     
 class AuthenticationError(AppError):
     """401_UNAUTHORIZED. Raised when client is not authenticated."""

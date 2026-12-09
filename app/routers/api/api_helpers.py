@@ -36,7 +36,11 @@ def require_guest(
         
     return user_data
 
-def ensure_not_blocked(user_data: dict = Depends(require_auth)):
+def require_not_blocked(user_data: dict = Depends(require_auth)):
+    """Special user data reload from database for sensitive requests.
+    Overwrites token value for role and adds is_blocked.
+    Raises HTTP_403_UNATHORIZED if user is blocked.\n"""
+
     user_data = users_service.load_user(user_data)
     if user_data.get('is_blocked'):
         raise AuthorizationError("User is blocked")

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 
 from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
-from routers.api.api_helpers import require_auth, ensure_not_blocked
+from routers.api.api_helpers import require_auth, require_not_blocked
 from routers.router_helpers import authenticate
 from services import replies_service
 from exceptions.app_errors import RefferenceNotFoundError
@@ -21,7 +21,7 @@ def get_topic_replies(topic_id: int, user: dict | None = Depends(authenticate)):
 
 
 @topic_replies_api_router.post("", response_model=ReplyResponse, status_code=status.HTTP_201_CREATED)
-def create_reply(topic_id: int, data: ReplyCreate, user: dict = Depends(ensure_not_blocked)):
+def create_reply(topic_id: int, data: ReplyCreate, user: dict = Depends(require_not_blocked)):
     return replies_service.create_reply(topic_id, data, user)
 
 
@@ -37,7 +37,7 @@ def get_reply(reply_id: int, user: dict | None = Depends(authenticate)):
 
 
 @replies_api_router.patch("/{reply_id}", response_model=ReplyResponse)
-def update_reply(reply_id: int, data: ReplyUpdate, user: dict = Depends(ensure_not_blocked)):
+def update_reply(reply_id: int, data: ReplyUpdate, user: dict = Depends(require_not_blocked)):
     return replies_service.update_reply(user, reply_id, data)
 
 
