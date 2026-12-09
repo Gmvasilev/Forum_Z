@@ -117,7 +117,7 @@ def load_user(user: dict | None) -> dict | None:
     return {
         "user_id": user.get('user_id'),
         "username": user.get('username'),
-        "is_admin": role == 'admin',
+        "role": role == 'admin',
         "is_blocked": bool(is_blocked)
     }
 

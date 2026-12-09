@@ -113,7 +113,7 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
     if topic is None:
         raise RefferenceNotFoundError("The topic does not exist")
 
-    if not _can_modify(topic, user(user)):
+    if not _can_modify(topic, user):
         raise AuthorizationError('You do not have permission to modify this topic.')
 
     changes = data.model_dump(exclude_none = True)
