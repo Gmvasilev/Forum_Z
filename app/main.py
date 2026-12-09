@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 import uvicorn
-import debugpy
 
 
 from routers.api.home_api_router import home_api_router
@@ -20,6 +19,9 @@ from routers.router_helpers import register_api_exception_handlers
 
 
 RELOAD_SERVER = True # True reloads the server after every saved modification
+DEBUG = False
+if DEBUG:
+    import debugpy
 
 
 app = FastAPI(title="Forum Z")
@@ -40,7 +42,6 @@ app.include_router(reactions_api_router)
 # todo: other web routers
 
 
-DEBUG = False
 
 # *** Run Server ***
 if __name__ == "__main__":

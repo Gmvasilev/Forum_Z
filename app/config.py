@@ -1,4 +1,5 @@
 # DB settings and secrets loaded from .env
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_seconds: int = 30 * 24 * 60 * 60 # 30 days
 
-    model_config = SettingsConfigDict(env_file=".env")
+    # .env lives in the repo root; resolve it from this file so the working directory doesn't matter
+    model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent / ".env")
 
 settings = Settings()
