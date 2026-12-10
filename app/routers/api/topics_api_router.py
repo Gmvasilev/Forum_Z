@@ -6,9 +6,15 @@ from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, Topic
 from routers.api.api_helpers import require_admin, require_auth, require_not_blocked
 from services import topics_service
 
+from app.models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest
 
+# /api/topics/{topic_id}
 topics_api_router = APIRouter(prefix = '/api/topics', tags=["Topics"])
 
+# /api/topics/{topic_id}/invitations
+invitations_api_router = APIRouter(prefix= '/api/topics/{topic_id}/invitations', tags=["Invitations"])
+
+#----- Topics ----------------------------------------------------------------------------------------------------------
 
 @topics_api_router.get("", response_model=Page[TopicListItem])
 def list_topics(query: Annotated[TopicListQuery, Query()], user: dict = Depends(require_auth)):
@@ -37,7 +43,7 @@ def delete_topic(topic_id: int, user: dict = Depends(require_auth)):
     topics_service.delete_topic(topic_id, user)
 
 
-# --------------------- state changes ----------------------------------------------------------------------------------
+# ----- Topic state changes --------------------------------------------------------------------------------------------
 
 
 @topics_api_router.put("/{topic_id}/lock", response_model=TopicDetail)
@@ -58,3 +64,31 @@ def set_best_reply(topic_id: int, data: BestReplyRequest, user: dict = Depends(r
 @topics_api_router.delete("/{topic_id}/best-reply", status_code=status.HTTP_204_NO_CONTENT)
 def clear_best_reply(topic_id: int, user: dict = Depends(require_not_blocked)):
     topics_service.clear_best_reply(topic_id, user)
+
+
+#----- Invitations -----------------------------------------------------------------------------------------------------
+
+
+@invitations_api_router.get("", response_model= list[InvitationResponse],
+                            summary= 'List everyone invited in the topic.'
+                            )
+def get_topic_invitations(topic_id: int, user: dict = Depends(require_auth)):
+    return invitations_service.get_topic_invitations(topic_id, user)
+
+
+@invitations_api_router.post("", response_model= InvitationResponse, status_code= status.HTTP_201_CREATED,
+                             summary= 'Invite a user to a private topic.')
+def invite_user(topic_id: int, data: TopicInviteRequest ,user: dict = Depends(require_auth)):
+    return invitations_service.invite_user(topic_id, user, data.username)
+
+
+@invitations_api_router.delete("", status_code= status.HTTP_204_NO_CONTENT)
+def delete_invited_user(topic_id: int, user_id: int, user: dict = Depends(require_auth)):
+    return invitations_service.delete_invited_user(topic_id, user_id, user)
+
+
+@invitations_api_router.put("/me", response_model= InvitationResponse, summary = 'Accept or decline an invitation, '
+                                                                                 'or leave topic.')
+def answer_invitaion(topic_id: int, data: InvitationAnswerRequest, user: dict = Depends(require_auth)):
+    """Accepted -> Declined - this is how a user leaves a private topic. Declined -> Accepted is not allowed (409)."""
+    return invitations_service.answer_invitation(topic_id, user, data.status)
