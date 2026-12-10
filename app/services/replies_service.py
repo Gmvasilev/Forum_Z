@@ -13,7 +13,9 @@ def get_reply(reply_id: int, user: dict | None = None) -> ReplyResponse | None:
 
     reply = ReplyResponse.from_query_result(*row)
 
-    if topics_service.get_topic(reply.topic_id, user) is None:
+    try:
+        topics_service.get_topic(reply.topic_id, user)
+    except RefferenceNotFoundError:
         return None
 
     return reply
