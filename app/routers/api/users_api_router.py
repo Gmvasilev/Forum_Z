@@ -15,8 +15,11 @@ from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
 from exceptions import app_errors
 
+from app.models.invitation import MyInvitation
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
+
+my_invitations_api_router = APIRouter(prefix="/api/users/me/invitations", tags= ['Invitations'])
 
 
 
@@ -112,6 +115,17 @@ def set_user_blocked_status(username: str, status: u_m.UserBlockedStatus ,user_d
 @users_api_router.put("/{username}/role", status_code=status.HTTP_200_OK)
 def change_user_role(username: str, new_role: u_m.UserRoleUpdate, user_data=Depends(require_admin)):
     users_service.set_user_role(username , new_role.role)
+
+
+# ----------------------------------------------------------------
+# -- My inbox (invitations)
+# ----------------------------------------------------------------
+
+
+@my_invitations_api_router.get("", response_model= list[MyInvitation], summary= 'My pending invitations')
+def get_my_invitations(user: dict = Depends(require_auth)):
+    """Topics the user is invited to. Newest first."""
+    return invitations_service.get_my_invitations(user)
 
 
 
