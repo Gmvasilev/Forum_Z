@@ -1,6 +1,6 @@
 from models.user_models import UserIn, UserRatingOut, UserFullOut, UserUpdate
 from repositories import users_repository
-from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, RefferenceNotFoundError
+from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, RefferenceNotFoundError, UniqueConstraintError
 import math, heapq
 
 
@@ -11,6 +11,10 @@ def cnt_active_users() -> int:
 
 
 def create(user: UserIn) -> UserRatingOut:
+    
+    
+    if users_repository.is_user_data_taken(user.username, user.email):
+        raise UniqueConstraintError("Username or email already taken.")
     
     user_id = users_repository.insert(user.model_dump())
     

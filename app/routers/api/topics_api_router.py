@@ -6,7 +6,7 @@ from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, Topic
 from routers.api.api_helpers import require_admin, require_auth, require_not_blocked
 from services import topics_service
 
-from app.models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest
+from models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest
 
 # /api/topics/{topic_id}
 topics_api_router = APIRouter(prefix = '/api/topics', tags=["Topics"])

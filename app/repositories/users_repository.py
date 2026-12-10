@@ -1,4 +1,5 @@
 from data.database import (
+    exists_query,
     read_query,
     insert_query,
     update_query,
@@ -62,6 +63,20 @@ def insert(user_data: dict[str, Any]):
     return generated_user_id
 
 
+def is_user_data_taken(username: str, email: str) -> bool:
+    
+    return exists_query(
+        """
+        SELECT
+            1
+        FROM
+            users
+        WHERE
+            username = ?
+            OR email = ?
+        """,
+        (username, email)
+    )
 
 def get_user_by_username(username: str) -> tuple:
     """Returns (user_id, username, password_hash, user_role)\n

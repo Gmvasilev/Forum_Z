@@ -15,7 +15,7 @@ from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service
 from exceptions import app_errors
 
-from app.models.invitation import MyInvitation
+from models.invitation import MyInvitation
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
 
