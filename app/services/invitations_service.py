@@ -1,7 +1,7 @@
 from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, InvalidInputError, \
     UniqueConstraintError
-from models.invitation import TopicInviteRequest, InvitationResponse, InvitationAnswerRequest, MyInvitation, \
-    InvitationStatus, InvitationListQuery
+from models.invitation import TopicInviteRequest, InvitationResponse, MyInvitation, InvitationStatus, \
+    InvitationListQuery
 from models.topic import TopicDetail, Page
 from repositories import users_repository, invitations_repository
 from services import topics_service, users_service
@@ -46,7 +46,7 @@ def invite_user(topic_id: int, user: dict | None, data: TopicInviteRequest) -> I
 
     invitee = users_repository.get_user_by_username(data.username)
     if invitee is None:
-        raise InvalidInputError(f"User {data.username} does not exist.")
+        raise RefferenceNotFoundError(f"User {data.username} does not exist.")
     invitee_id = invitee[0]
 
     if invitee_id == topic.author.user_id:
@@ -60,8 +60,7 @@ def invite_user(topic_id: int, user: dict | None, data: TopicInviteRequest) -> I
         status = InvitationStatus.from_db(existing[3], existing[4])
         if status is not InvitationStatus.DECLINED:
             raise UniqueConstraintError(f"'{data.username}' already has a {status.value} invitation to this topic.")
-
-    invitations_repository.reset_to_pending(topic_id, invitee_id)
+        invitations_repository.reset_to_pending(topic_id, invitee_id)  # re-inviting a user who declined
 
     return InvitationResponse.from_row(invitations_repository.get_invitation(topic_id, invitee_id))
 
@@ -74,7 +73,8 @@ def delete_invited_user(topic_id: int, user: dict | None, user_id: int) -> None:
         raise RefferenceNotFoundError("This user is not invited to the topic.")
 
 
-def answer_invitation(topic_id: int, user: dict | None, status: InvitationAnswerRequest) -> InvitationResponse:
+def answer_invitation(topic_id: int, user: dict | None, status: str) -> InvitationResponse:
+    """status is 'accepted' or 'declined' (InvitationAnswerRequest.status)."""
     actor = users_service.load_user(user)
     if actor is None:
         raise AuthorizationError("You need to log-in to answer invitations.")

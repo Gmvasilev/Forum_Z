@@ -24,7 +24,7 @@ def count_for_topic(topic_id: int) -> int:
     )[0][0]
 
 
-def get_invitation(topic_id: int, user: dict | None) -> tuple | None:
+def get_invitation(topic_id: int, user_id: int) -> tuple | None:
     rows = read_query(
         f"""
         SELECT {_INVITATION_COLUMNS}
@@ -32,7 +32,7 @@ def get_invitation(topic_id: int, user: dict | None) -> tuple | None:
         JOIN users u ON u.user_id = i.user_id
         WHERE i.topic_id = ? AND i.user_id = ?
         """,
-        (topic_id, user)
+        (topic_id, user_id)
     )
 
     return rows[0] if rows else None
@@ -82,6 +82,7 @@ def get_my_invitations(user_id: int, limit: int, offset: int) -> list[tuple]:
         JOIN topics t ON t.topic_id = i.topic_id
         JOIN users u ON u.user_id = t.author_id
         WHERE i.user_id = ? AND i.is_accepted = 0 AND i.answered_at IS NULL
+        ORDER BY i.topic_id DESC
         LIMIT ? OFFSET ?
         """,
         (user_id, limit, offset)
