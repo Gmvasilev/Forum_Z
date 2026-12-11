@@ -684,3 +684,13 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
   font: 500 11px/1 var(--font-mono);
 }
 .search input::-webkit-search-cancel-button { filter: grayscale(1) opacity(.6); }
+
+/* Topic page */
+.reply-notice { margin-top: 32px; }
+.replies-empty { padding: 24px 0; font-size: 14px; }
+.best-reply .post__body { margin-top: 0; font-size: 15px; }
+.best-reply__label, .best-reply__jump { display: inline-flex; align-items: center; gap: 6px; }
+.post__edit-actions .edit-counter { margin-right: auto; align-self: center; }
+.post .confirm, .post [data-error] { max-width: 520px; }
+.act.is-loading { opacity: .6; pointer-events: none; }
+.topic-aside .confirm { margin-top: 14px; }
