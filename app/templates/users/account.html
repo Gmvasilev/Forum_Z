@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+
+{% block content %}
+<div class="page page--account">
+  <h1 class="page-title">My account</h1>
+
+  <div class="card profile-card account-profile">
+    <div class="avatar avatar--lg">{{ account.username | initials }}</div>
+    <div>
+      <p class="profile-card__name">
+        <span data-full-name>{{ account.first_name }} {{ account.last_name }}</span>
+        <span class="badge {{ 'badge--admin' if account.role == 'admin' else 'badge--soft' }}">{{ account.role }}</span>
+        {% if account.is_blocked %}<span class="badge badge--danger">Blocked</span>{% endif %}
+      </p>
+      <p class="profile-card__sub">@{{ account.username }} · <span data-email>{{ account.email }}</span></p>
+    </div>
+    <p class="profile-card__since mono">Member since {{ account.created_at.strftime("%b %Y") }}</p>
+  </div>
+
+  {#- Limits mirror UserUpdate in models/user_models.py -#}
+  <form id="account-form" novalidate
+        data-first-name="{{ account.first_name }}" data-last-name="{{ account.last_name }}" data-email="{{ account.email }}">
+    <section class="settings-section">
+      <div>
+        <h2>Profile</h2>
+        <p class="settings-section__desc">Your name is shown on your account only. Others see your username.</p>
+      </div>
+      <div class="form-stack">
+        <div class="form-row">
+          <div>
+            <label class="field__label mono" for="first_name">First name</label>
+            <div class="input"><input id="first_name" name="first_name" autocomplete="given-name" maxlength="32" value="{{ account.first_name }}"></div>
+            <p class="field__error" data-error-for="first_name" hidden></p>
+          </div>
+          <div>
+            <label class="field__label mono" for="last_name">Last name</label>
+            <div class="input"><input id="last_name" name="last_name" autocomplete="family-name" maxlength="32" value="{{ account.last_name }}"></div>
+            <p class="field__error" data-error-for="last_name" hidden></p>
+          </div>
+        </div>
+        <div>
+          <label class="field__label mono" for="username">Username</label>
+          <div class="input input--readonly">
+            {{ icon("lock") }}<input id="username" value="{{ account.username }}" readonly aria-describedby="username-hint">
+          </div>
+          <p class="field__hint" id="username-hint">Usernames can't be changed.</p>
+        </div>
+        <div>
+          <label class="field__label mono" for="email">Email</label>
+          <div class="input">{{ icon("mail") }}<input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ account.email }}"></div>
+          <p class="field__error" data-error-for="email" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <div>
+        <h2>Password</h2>
+        <p class="settings-section__desc">Leave empty to keep your current password.</p>
+      </div>
+      <div class="form-stack">
+        <div>
+          <label class="field__label mono" for="new_password">New password</label>
+          <div class="input">
+            {{ icon("lock") }}<input id="new_password" name="new_password" type="password" autocomplete="new-password" maxlength="254" placeholder="Min. 8 characters">
+            <button class="input__trail" type="button" data-toggle-password aria-label="Show password">
+              <span data-eye="on">{{ icon("eye") }}</span><span data-eye="off" hidden>{{ icon("eye-off") }}</span>
+            </button>
+          </div>
+          <p class="field__error" data-error-for="new_password" hidden></p>
+        </div>
+        <div>
+          <label class="field__label mono" for="new_password_confirm">Confirm new password</label>
+          <div class="input">
+            {{ icon("lock") }}<input id="new_password_confirm" name="new_password_confirm" type="password" autocomplete="new-password" placeholder="Repeat the new password">
+            <span class="input__trail input__ok" data-confirm-ok hidden>{{ icon("check") }}</span>
+          </div>
+          <p class="field__error" data-error-for="new_password_confirm" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <div>
+        <h2>Confirm changes</h2>
+        <p class="settings-section__desc">Enter your current password to save any change.</p>
+      </div>
+      <div>
+        <label class="field__label mono" for="current_password">Current password</label>
+        <div class="input">{{ icon("key") }}<input id="current_password" name="current_password" type="password" autocomplete="current-password" placeholder="Your current password"></div>
+        <p class="field__error" data-error-for="current_password" hidden></p>
+
+        <div class="settings-actions">
+          <p class="field__ok" data-saved role="status" hidden>{{ icon("check") }} Changes saved</p>
+          <p class="field__error settings-actions__error" data-form-error role="alert" hidden></p>
+          <button class="btn btn--primary" type="submit">Save changes</button>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <section class="settings-section settings-section--danger">
+    <div>
+      <h2>Deactivate account</h2>
+      <p class="settings-section__desc">You'll be logged out and won't be able to log in again.</p>
+    </div>
+    <div id="deactivate">
+      <button class="btn btn--danger-outline" type="button" data-deactivate>Deactivate account</button>
+      <div class="confirm deactivate-confirm" data-deactivate-confirm hidden>
+        Deactivate <b>{{ account.username }}</b>? This logs you out on every device.
+        <div class="confirm__actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-deactivate-cancel>Keep my account</button>
+          <button class="btn btn--danger btn--sm" type="button" data-deactivate-confirm-btn>Deactivate</button>
+        </div>
+        <p class="field__error" data-deactivate-error role="alert" hidden></p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/account.js"></script>{% endblock %}

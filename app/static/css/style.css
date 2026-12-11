@@ -732,3 +732,11 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
 .person__remove { flex: none; }
 .invite-people__note { padding: 16px 0; font-size: 14px; }
 .aside-group__text { margin-bottom: 8px; font-size: 13.5px; color: var(--text-2); }
+
+/* My account */
+.page--account .page-title { margin-bottom: 28px; }
+.account-profile { margin-bottom: 12px; }
+.profile-card__name { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.settings-actions__error { margin: 0 auto 0 0; }
+.deactivate-confirm { margin-top: 0; padding: 18px; font-size: 14px; }
+.deactivate-confirm b { color: var(--text); }

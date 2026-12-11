@@ -50,17 +50,20 @@ def login(username: str, password) -> tuple[str, str] | None:
     return (jwt_token, refresh_token)
 
 
-def try_login(username: str, password: str):
-    """Func doesnt return anything , raises error on fail"""
-    
+def try_login(username: str, password: str) -> bool:
+    """True when the password matches, False when the user doesn't exist.
+    Raises DatabaseValidationError (400) on a wrong password."""
+
     user_data = users_repository.get_user_by_username(username)
     if user_data is None:
         return False
-    
+
     _, username, password_hash, _ = user_data
-    
+
     if not _verify_password(password, password_hash):
         raise DatabaseValidationError("Current password is wrong.")
+
+    return True
 
 
 def validate_refresh_token(user_id: int, refresh_token: str) -> dict | None:
