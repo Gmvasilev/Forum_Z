@@ -403,12 +403,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .home-head + .chips { margin-top: 28px; }
 
 .topic-list { margin-top: 28px; border-top: 1px solid var(--line); }
-.topic-row { display: block; padding: 20px 18px; margin: 0 -18px; border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md); }
-.topic-row:hover { background: #12141c; color: inherit; }
+.topic-row { display: block; padding: 20px 0; border-bottom: 1px solid var(--line-soft); }
+.topic-row:hover { color: inherit; }
 .topic-row__inner { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .topic-row__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--text-3); }
 .topic-row__cat { font-size: 13px; font-weight: 600; color: var(--accent-text); }
-.topic-row__title { font: 600 18px/1.3 var(--font-head); color: var(--text-strong); }
+.topic-row__title { font: 600 18px/1.3 var(--font-head); color: var(--text-strong); transition: color .15s; }
+/* Hover/keyboard focus: only the title lights up, no card background */
+.topic-row:hover .topic-row__title,
+.topic-row:focus-visible .topic-row__title { color: var(--accent-light); }
 .topic-row__by { font-size: 13px; color: var(--text-3); }
 .topic-row__by b { color: var(--text-soft); font-weight: 500; }
 .topic-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 13px; color: var(--text-2); }
