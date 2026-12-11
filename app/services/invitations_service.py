@@ -10,7 +10,7 @@ from services import topics_service, users_service
 def _can_manage(topic: StoredTopic, user: dict | None) -> bool:
     """Any admin, or the topic's author if not blocked."""
     return user is not None and (
-        user["is_admin"]
+        user["role"] == "admin"
         or (user["user_id"] == topic.author_id and not user["is_blocked"])
     )
 
