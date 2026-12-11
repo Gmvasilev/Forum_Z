@@ -765,3 +765,6 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
 .rating-info { margin-top: 28px; align-items: flex-start; }
 .rating-info > .icon { margin-top: 3px; }
 .bar, .bar__fill { display: block; }
+
+/* Error page: keep the actions' icons in line */
+.error-page__actions .btn .icon { width: 15px; height: 15px; }

@@ -202,6 +202,11 @@ const Header = {
     });
   });
 
+  // Error page "Try again"
+  document.querySelectorAll("[data-reload]").forEach((button) => {
+    button.addEventListener("click", () => window.location.reload());
+  });
+
   // "/" focuses the search box (home only), unless the user is typing somewhere
   const search = document.querySelector("[data-search-input]");
   if (search) {
