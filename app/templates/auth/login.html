@@ -1,3 +1,49 @@
 {% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block header %}{% endblock %}
+
 {% block content %}
+<div class="auth">
+  <div class="auth__card">
+    <div class="auth__box">
+      <a class="logo" href="/login"><span class="logo__mark">Z</span>Forum Z</a>
+      <h1 class="auth__title">Welcome back</h1>
+
+      <form class="form-stack" id="login-form" novalidate>
+        <div>
+          <label class="field__label mono" for="username">Username</label>
+          <div class="input">
+            {{ icon("user") }}
+            <input id="username" name="username" autocomplete="username" placeholder="zoomer123"
+                   maxlength="16" required autofocus>
+          </div>
+          <p class="field__error" data-error-for="username" hidden></p>
+        </div>
+
+        <div>
+          <label class="field__label mono" for="password">Password</label>
+          <div class="input">
+            {{ icon("lock") }}
+            <input id="password" name="password" type="password" autocomplete="current-password"
+                   placeholder="Min. 8 characters" required>
+            <button class="input__trail" type="button" data-toggle-password aria-label="Show password">
+              <span data-eye="on">{{ icon("eye") }}</span><span data-eye="off" hidden>{{ icon("eye-off") }}</span>
+            </button>
+          </div>
+          <p class="field__error" data-error-for="password" hidden></p>
+        </div>
+
+        <button class="btn btn--primary btn--block btn--split" type="submit">
+          <span>Log in</span>{{ icon("arrow-right") }}
+        </button>
+        <p class="field__error auth__error" data-form-error role="alert" hidden></p>
+      </form>
+
+      <p class="auth__switch">New here? <a href="/register">Create account</a></p>
+    </div>
+    {% include "auth/_stats.html" %}
+  </div>
+</div>
 {% endblock %}
+
+{% block scripts %}<script src="/static/js/auth.js"></script>{% endblock %}

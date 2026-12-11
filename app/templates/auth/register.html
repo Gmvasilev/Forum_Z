@@ -1,3 +1,84 @@
 {% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block header %}{% endblock %}
+
 {% block content %}
+<div class="auth">
+  <div class="auth__card auth__card--wide">
+    <div class="auth__box">
+      <a class="logo" href="/login"><span class="logo__mark">Z</span>Forum Z</a>
+      <h1 class="auth__title">Create your account</h1>
+
+      {#- Limits mirror UserIn in models/user_models.py -#}
+      <form class="form-stack" id="register-form" novalidate>
+        <div class="form-row">
+          <div>
+            <label class="field__label mono" for="first_name">First name</label>
+            <div class="input"><input id="first_name" name="first_name" autocomplete="given-name" maxlength="32" required autofocus></div>
+            <p class="field__error" data-error-for="first_name" hidden></p>
+          </div>
+          <div>
+            <label class="field__label mono" for="last_name">Last name</label>
+            <div class="input"><input id="last_name" name="last_name" autocomplete="family-name" maxlength="32" required></div>
+            <p class="field__error" data-error-for="last_name" hidden></p>
+          </div>
+        </div>
+
+        <div>
+          <div class="field__top">
+            <label class="field__label mono" for="username">Username</label>
+            <span class="field__counter mono" data-counter="username" data-max="16">0 / 16</span>
+          </div>
+          <div class="input">
+            {{ icon("user") }}
+            <input id="username" name="username" autocomplete="username" placeholder="zoomer123" maxlength="16" required>
+          </div>
+          <p class="field__error" data-error-for="username" hidden></p>
+        </div>
+
+        <div>
+          <label class="field__label mono" for="email">Email</label>
+          <div class="input">
+            {{ icon("mail") }}
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="zoomer123@abv.bg" maxlength="254" required>
+          </div>
+          <p class="field__error" data-error-for="email" hidden></p>
+        </div>
+
+        <div>
+          <label class="field__label mono" for="password">Password</label>
+          <div class="input">
+            {{ icon("lock") }}
+            <input id="password" name="password" type="password" autocomplete="new-password" maxlength="254" required>
+            <button class="input__trail" type="button" data-toggle-password aria-label="Show password">
+              <span data-eye="on">{{ icon("eye") }}</span><span data-eye="off" hidden>{{ icon("eye-off") }}</span>
+            </button>
+          </div>
+          <p class="field__hint field__check" data-password-rule>{{ icon("check", "icon--sm") }} At least 8 characters</p>
+          <p class="field__error" data-error-for="password" hidden></p>
+        </div>
+
+        <div>
+          <label class="field__label mono" for="password_confirm">Confirm password</label>
+          <div class="input">
+            {{ icon("lock") }}
+            <input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required>
+            <span class="input__trail input__ok" data-confirm-ok hidden>{{ icon("check") }}</span>
+          </div>
+          <p class="field__error" data-error-for="password_confirm" hidden></p>
+        </div>
+
+        <button class="btn btn--primary btn--block btn--split" type="submit">
+          <span>Create account</span>{{ icon("arrow-right") }}
+        </button>
+        <p class="field__error auth__error" data-form-error role="alert" hidden></p>
+      </form>
+
+      <p class="auth__switch">Already have an account? <a href="/login">Log in</a></p>
+    </div>
+    {% include "auth/_stats.html" %}
+  </div>
+</div>
 {% endblock %}
+
+{% block scripts %}<script src="/static/js/auth.js"></script>{% endblock %}

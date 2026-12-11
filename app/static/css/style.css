@@ -654,3 +654,24 @@ dialog.dialog::backdrop { background: rgba(8, 9, 13, .72); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------------------------------------------------------------
+   16. Additions made while building the pages (not in the handoff sheet)
+   --------------------------------------------------------------------- */
+
+/* Auth: the bordered box around the form, stats under it */
+.auth__box { padding: 40px; border-radius: var(--r-xl); background: #11131b; border: 1px solid var(--line-card); }
+.auth__box .auth__title { margin: 36px 0 28px; }
+.auth__box .auth__switch { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); text-align: left; }
+.auth__card > .auth__stats { margin-top: 28px; padding-top: 0; border-top: 0; }
+.auth__error { margin-top: -8px; }
+@media (max-width: 520px) { .auth__box { padding: 28px 22px; } }
+
+/* Button with the label on the left and an icon on the right (Log in ->) */
+.btn--split { justify-content: space-between; }
+
+/* Live rule hints ("At least 8 characters") and the match tick in an input */
+.field__check { display: flex; align-items: center; gap: 6px; }
+.field__check.is-ok { color: var(--accent-light); }
+.input__ok { color: var(--accent-light); cursor: default; }
+.input.is-invalid .input__ok { display: none; }

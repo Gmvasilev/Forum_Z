@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>{% block title %}Gaming Forum{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Forum Z{% endblock %} · Forum Z</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  {% block content %}{% endblock %}
+  {% block header %}{% include "partials/header.html" %}{% endblock %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

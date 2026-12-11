@@ -44,3 +44,12 @@ class AuthenticationError(AppError):
 class ResourceLockedError(AppError):
     """423_LOCKED. Raised when attempting to access a locked resource."""
     status_code = status.HTTP_423_LOCKED
+
+class WebRedirect(AppError):
+    """303_SEE_OTHER. Web pages only: the global handler answers with a redirect to `location`
+    (e.g. a logged-in user opening /login is sent to /)."""
+    status_code = status.HTTP_303_SEE_OTHER
+
+    def __init__(self, location: str):
+        super().__init__(f"Redirect to {location}")
+        self.location = location

@@ -3,8 +3,8 @@ from services import auth_service
 from exceptions import handled_errors
 from config import settings
 
-from fastapi.responses import JSONResponse
-from exceptions.app_errors import AppError
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from exceptions.app_errors import AppError, AuthenticationError, WebRedirect
 
 
 def authenticate(request: Request, response: Response) -> dict | None:
@@ -82,12 +82,19 @@ def register_api_exception_handlers(app: FastAPI):
  
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError):
-        """NotFoundError -> 404, ForbiddenError -> 403, other AppError -> its status_code."""
+        """NotFoundError -> 404, ForbiddenError -> 403, other AppError -> its status_code.
+        /api keeps JSON; web pages get a redirect (401 -> /login) or a page."""
         if request.url.path.startswith("/api/"):
             return JSONResponse(
                 status_code=exc.status_code,
                 content={"detail": exc.message},
             )
 
-        #TODO: add web handler And remove raise exc
-        raise exc
+        if isinstance(exc, WebRedirect):
+            return RedirectResponse(exc.location, status_code=exc.status_code)
+
+        if isinstance(exc, AuthenticationError):
+            return RedirectResponse("/login", status_code=303)
+
+        # TODO: render the error page template (404 / 403 / 503)
+        return PlainTextResponse(exc.message, status_code=exc.status_code)
