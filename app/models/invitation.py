@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from models.topic import PositiveId, StrictInput, UserSummary, Username
 
@@ -35,6 +35,15 @@ class TopicInviteRequest(StrictInput):
 class InvitationAnswerRequest(StrictInput):
     """Only an answer can be set. 'Pending' is a state the system sets, never the client."""
     status: Literal['accepted', 'declined']
+
+
+class InvitationListQuery(StrictInput):
+    page: int = Field(default=1, ge=1)
+    limit: int = Field(default=10, ge=1, le=100)
+
+    @property
+    def offset(self) -> int:
+        return (self.page - 1) * self.limit
 
 
 #------- Responses -----------------------------------------------------------------------------------------------------
