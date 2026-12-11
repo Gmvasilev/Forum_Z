@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Invitations{% endblock %}
+
+{% block content %}
+<div class="page page--form" id="invitations">
+  <h1 class="page-title">Invitations</h1>
+  <p class="page-sub">People invited you to their private topics. Accept to read and reply.</p>
+
+  <p class="list-label mono">Pending <b data-pending-total>{{ total }}</b></p>
+
+  <div data-invite-list>
+    {% for invitation in invitations %}
+    <div class="invite" data-invite data-topic-id="{{ invitation.topic_id }}">
+      <div class="invite__icon">{{ icon("eye-off", "icon--lg") }}</div>
+      <div>
+        <p class="invite__title">{{ invitation.topic_title }}</p>
+        <p class="invite__by">Private topic · invited by <b>{{ invitation.author.username }}</b></p>
+      </div>
+      <div class="invite__actions" data-actions>
+        <button class="btn btn--ghost btn--sm" type="button" data-decline>Decline</button>
+        <button class="btn btn--primary btn--sm" type="button" data-accept>Accept</button>
+      </div>
+
+      <div class="confirm invite__confirm" data-confirm hidden>
+        {{ icon("alert") }}
+        <span>Decline this invitation? You won't be able to accept it later unless
+          {{ invitation.author.username }} invites you again.</span>
+        <div class="confirm__actions">
+          <button class="btn btn--ghost btn--xs" type="button" data-keep>Keep it</button>
+          <button class="btn btn--danger btn--xs" type="button" data-decline-confirm>Decline</button>
+        </div>
+      </div>
+      <p class="field__error invite__error" data-error role="alert" hidden></p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="empty-state empty-state--compact" data-empty {% if invitations %}hidden{% endif %}>
+    <div class="empty-state__icon">{{ icon("inbox") }}</div>
+    <h2>No pending invitations</h2>
+    <p>When someone invites you to a private topic, it will show up here.</p>
+    <a class="btn btn--ghost" href="/">Back to board</a>
+  </div>
+
+  {% if last_page > 1 %}
+  <div class="pagination">
+    <p class="mono muted">Page {{ page }} / {{ last_page }}</p>
+    <nav class="pagination__pages" aria-label="Pages">
+      {% if page > 1 %}<a class="page-btn" href="/invitations?page={{ page - 1 }}" aria-label="Previous page">{{ icon("chevron-left") }}</a>{% endif %}
+      {% for number in range(1, last_page + 1) %}
+      <a class="page-btn{% if number == page %} is-current{% endif %}" href="/invitations?page={{ number }}"
+         {% if number == page %}aria-current="page"{% endif %}>{{ number }}</a>
+      {% endfor %}
+      {% if page < last_page %}<a class="page-btn" href="/invitations?page={{ page + 1 }}" aria-label="Next page">{{ icon("chevron-right") }}</a>{% endif %}
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/invitations.js"></script>{% endblock %}

@@ -153,6 +153,9 @@
             {% if topic.is_private %}{{ icon("globe") }} Make public{% else %}{{ icon("eye-off") }} Make private{% endif %}
           </button>
           {% endif %}
+          {% if view.can_manage_invites %}
+          <button class="act" type="button" data-manage-invites>{{ icon("users") }} Manage invites</button>
+          {% endif %}
           <button class="act act--danger" type="button" data-topic-delete>{{ icon("trash") }} Delete topic</button>
         </div>
       </div>
@@ -165,9 +168,29 @@
           <button class="act" type="button" data-lock="{{ 'unlock' if topic.is_locked else 'lock' }}">
             {% if topic.is_locked %}{{ icon("unlock") }} Unlock topic{% else %}{{ icon("lock") }} Lock topic{% endif %}
           </button>
+          {% if view.can_manage_invites and not view.is_author %}
+          <button class="act" type="button" data-manage-invites>{{ icon("users") }} Manage invites</button>
+          {% endif %}
           {% if not view.is_author %}
           <button class="act act--danger" type="button" data-topic-delete>{{ icon("trash") }} Delete topic</button>
           {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if view.is_invitee %}
+      <div class="aside-group" data-aside-group>
+        <p class="aside-group__label mono">Private topic</p>
+        <p class="aside-group__text">You're here because {{ topic.author.username }} invited you.</p>
+        <div class="aside-group__actions">
+          <button class="act" type="button" data-leave>{{ icon("log-out") }} Leave topic</button>
+        </div>
+        <div class="confirm" data-leave-confirm hidden>
+          Leave this topic? You'll need a new invitation to see it again.
+          <div class="confirm__actions">
+            <button class="btn btn--ghost btn--xs" type="button" data-leave-cancel>Stay</button>
+            <button class="btn btn--danger btn--xs" type="button" data-leave-confirm-btn>Leave</button>
+          </div>
         </div>
       </div>
       {% endif %}
@@ -184,7 +207,49 @@
       <p class="field__error" data-aside-error role="alert" hidden></p>
     </aside>
   </div>
+
+  {% if view.is_invitee %}
+  <div class="empty-state" data-left-state hidden>
+    <div class="empty-state__icon">{{ icon("log-out") }}</div>
+    <h2>You left this topic</h2>
+    <p>It's private, so you won't see it anymore unless {{ topic.author.username }} invites you again.</p>
+    <a class="btn btn--primary" href="/">Back to board</a>
+  </div>
+  {% endif %}
 </div>
+
+{% if view.can_manage_invites %}
+<dialog class="dialog" id="invites-dialog" aria-labelledby="invites-title">
+  <div class="dialog__head">
+    <div>
+      <h2 class="dialog__title" id="invites-title">Manage invites</h2>
+      <p class="dialog__sub">Only people who accept can see this private topic.</p>
+    </div>
+    <button class="btn btn--icon" type="button" data-dialog-close aria-label="Close">{{ icon("x") }}</button>
+  </div>
+
+  <form class="invite-form" id="invite-form" novalidate>
+    <div class="invite-form__row">
+      <div class="input">
+        {{ icon("user") }}
+        <label class="sr-only" for="invite-username">Username</label>
+        <input id="invite-username" name="username" placeholder="Username" maxlength="16" autocomplete="off" required>
+      </div>
+      <button class="btn btn--primary" type="submit">Invite</button>
+    </div>
+    <p class="field__error" data-error-for="username" hidden></p>
+    <p class="field__error" data-form-error role="alert" hidden></p>
+  </form>
+
+  <p class="list-label mono"><b data-invite-total>0</b> invited</p>
+  <div data-invite-people>
+    <p class="muted invite-people__note" data-invite-loading>Loading…</p>
+  </div>
+</dialog>
+{% endif %}
 {% endblock %}
 
-{% block scripts %}<script src="/static/js/topic.js"></script>{% endblock %}
+{% block scripts %}
+<script src="/static/js/topic.js"></script>
+<script src="/static/js/topic_invites.js"></script>
+{% endblock %}

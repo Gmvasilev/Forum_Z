@@ -8,7 +8,8 @@
     <nav class="nav" aria-label="Main">
       <a class="nav__link{% if nav == 'board' %} is-active{% endif %}" href="/">Board</a>
       <a class="nav__link{% if nav == 'top-users' %} is-active{% endif %}" href="/top-users">Top users</a>
-      <a class="nav__link{% if nav == 'invitations' %} is-active{% endif %}" href="/invitations">Invitations</a>
+      <a class="nav__link{% if nav == 'invitations' %} is-active{% endif %}" href="/invitations">Invitations
+        <span class="count" data-invite-count {% if not invitation_count %}hidden{% endif %}>{{ invitation_count }}</span></a>
       {% if current_user.role == 'admin' %}
       <a class="nav__link{% if nav == 'admin' %} is-active{% endif %}" href="/admin/users">Admin</a>
       {% endif %}

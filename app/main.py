@@ -17,6 +17,7 @@ from routers.router_helpers import register_api_exception_handlers
 from routers.web.auth_router import auth_router
 from routers.web.home_router import home_router
 from routers.web.topics_router import topics_router
+from routers.web.invitations_router import invitations_router
 
 
 RELOAD_SERVER = True # True reloads the server after every saved modification
@@ -46,6 +47,7 @@ app.include_router(reactions_api_router)
 app.include_router(auth_router)
 app.include_router(home_router)
 app.include_router(topics_router)
+app.include_router(invitations_router)
 
 
 

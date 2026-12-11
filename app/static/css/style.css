@@ -659,6 +659,9 @@ dialog.dialog::backdrop { background: rgba(8, 9, 13, .72); }
    16. Additions made while building the pages (not in the handoff sheet)
    --------------------------------------------------------------------- */
 
+/* Components with their own display (flex/grid) must still hide with the hidden attribute */
+[hidden] { display: none !important; }
+
 /* Auth: the bordered box around the form, stats under it */
 .auth__box { padding: 40px; border-radius: var(--r-xl); background: #11131b; border: 1px solid var(--line-card); }
 .auth__box .auth__title { margin: 36px 0 28px; }
@@ -706,3 +709,26 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
 .switch-row__text b { display: block; font-weight: 600; }
 .switch-row__desc { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
 .notice strong { color: var(--text); font-weight: 600; }
+
+/* Invitations page */
+.page-sub + .list-label { margin-top: 32px; }
+.list-label b { color: var(--text); font-weight: 500; }
+.invite__title { margin: 0; }
+.invite__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.invite__confirm > .icon { color: var(--danger-soft); }
+.invite__confirm > span { flex: 1; min-width: 200px; }
+.invite__confirm .confirm__actions { margin-top: 0; }
+.invite__error { grid-column: 2 / -1; margin-top: 0; }
+.invite__actions .act { color: var(--accent-text); }
+.empty-state--compact { padding: 64px 20px; }
+.empty-state--compact h2 { font-size: 20px; }
+
+/* Topic page: manage invites dialog, private topic group */
+.dialog .invite-form { margin-top: 22px; }
+.invite-form__row { display: flex; gap: 10px; }
+.invite-form__row .input { flex: 1; height: 44px; }
+.invite-form__row .btn { height: 44px; }
+.person .pill { flex: none; }
+.person__remove { flex: none; }
+.invite-people__note { padding: 16px 0; font-size: 14px; }
+.aside-group__text { margin-bottom: 8px; font-size: 13.5px; color: var(--text-2); }

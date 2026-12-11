@@ -13,7 +13,8 @@ from fastapi.templating import Jinja2Templates
 from exceptions.app_errors import AuthenticationError, AuthorizationError, WebRedirect
 from routers.router_helpers import authenticate
 from routers.web.icons import icon
-from services import users_service
+from models.invitation import InvitationListQuery
+from services import invitations_service, users_service
 
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
@@ -107,11 +108,15 @@ def require_web_admin(user: dict = Depends(require_web_auth)) -> dict:
 
 
 def header_context(user: dict | None) -> dict:
-    """What the shared header needs: the account (fresh from the DB, for the email, role and blocked flag)."""
+    """What the shared header needs: the account (fresh from the DB, for the email, role and blocked flag)
+    and the pending invitations badge."""
     if user is None:
-        return {"current_user": None}
+        return {"current_user": None, "invitation_count": 0}
 
-    return {"current_user": users_service.get_user_fullinfo(user)}
+    return {
+        "current_user": users_service.get_user_fullinfo(user),
+        "invitation_count": invitations_service.get_my_invitations(user, InvitationListQuery(limit=1)).total,
+    }
 
 
 def render(

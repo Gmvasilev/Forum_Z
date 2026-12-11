@@ -28,6 +28,10 @@ def _topic_view(topic: TopicDetail, me: dict) -> dict:
         "can_modify_topic": is_author and not blocked,    # edit, visibility, best reply
         "can_delete_topic": is_author or is_admin,
         "can_lock": is_admin,
+        # invitations_service._can_manage: any admin, or the author when not blocked; private topics only
+        "can_manage_invites": topic.is_private and (is_admin or (is_author and not blocked)),
+        # Anyone else who can see a private topic got there by accepting an invitation
+        "is_invitee": topic.is_private and not is_author and not is_admin,
     }
 
 

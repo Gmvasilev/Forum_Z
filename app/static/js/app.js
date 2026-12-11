@@ -2,7 +2,7 @@
    - Api: fetch wrapper for /api (JSON in/out, 401 -> /login, readable error messages)
    - Ui: loading state for buttons
    - Forms: field errors, counters, password visibility toggles
-   - Header: account menu, log out, "/" search shortcut */
+   - Header: invitations badge, account menu, log out, "/" search shortcut */
 
 "use strict";
 
@@ -163,6 +163,17 @@ const Forms = {
 };
 
 /* ---------------------------------------------------------------- Header */
+
+const Header = {
+  /** Change the pending invitations badge by delta (hidden at 0). */
+  bumpInvites(delta) {
+    const badge = document.querySelector("[data-invite-count]");
+    if (!badge) return;
+    const count = Math.max(0, Number(badge.textContent || 0) + delta);
+    badge.textContent = count;
+    badge.hidden = count === 0;
+  },
+};
 
 (function initHeader() {
   const wrap = document.querySelector("[data-menu]");
