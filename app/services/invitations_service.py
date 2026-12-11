@@ -1,7 +1,6 @@
 from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, InvalidInputError, \
     UniqueConstraintError
-from models.invitation import TopicInviteRequest, InvitationResponse, MyInvitation, InvitationStatus, \
-    InvitationListQuery
+from models.invitation import InvitationResponse, MyInvitation, InvitationStatus, InvitationListQuery
 from models.topic import TopicDetail, Page
 from repositories import users_repository, invitations_repository
 from services import topics_service, users_service
@@ -37,16 +36,16 @@ def get_topic_invitations(topic_id: int, user: dict | None, query: InvitationLis
     )
 
 
-def invite_user(topic_id: int, user: dict | None, data: TopicInviteRequest) -> InvitationResponse:
+def invite_user(topic_id: int, user: dict | None, username: str) -> InvitationResponse:
     topic = topics_service.get_topic(topic_id, user)
     _ensure_can_manage(topic, user)
 
     if not topic.is_private:
         raise InvalidInputError('Invitations are for private topics only.')
 
-    invitee = users_repository.get_user_by_username(data.username)
+    invitee = users_repository.get_user_by_username(username)
     if invitee is None:
-        raise RefferenceNotFoundError(f"User {data.username} does not exist.")
+        raise RefferenceNotFoundError(f"User {username} does not exist.")
     invitee_id = invitee[0]
 
     if invitee_id == topic.author.user_id:
@@ -59,13 +58,14 @@ def invite_user(topic_id: int, user: dict | None, data: TopicInviteRequest) -> I
     else:
         status = InvitationStatus.from_db(existing[3], existing[4])
         if status is not InvitationStatus.DECLINED:
-            raise UniqueConstraintError(f"'{data.username}' already has a {status.value} invitation to this topic.")
+            raise UniqueConstraintError(f"'{username}' already has a {status.value} invitation to this topic.")
         invitations_repository.reset_to_pending(topic_id, invitee_id)  # re-inviting a user who declined
 
     return InvitationResponse.from_row(invitations_repository.get_invitation(topic_id, invitee_id))
 
 
-def delete_invited_user(topic_id: int, user: dict | None, user_id: int) -> None:
+def delete_invited_user(topic_id: int, user_id: int, user: dict | None) -> None:
+    """user_id is the invited user to remove; user is the one making the request."""
     topic = topics_service.get_topic(topic_id, user)
     _ensure_can_manage(topic, user)
 
