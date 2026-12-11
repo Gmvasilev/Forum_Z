@@ -124,7 +124,7 @@ def change_user_role(username: str, new_role: u_m.UserRoleUpdate, user_data=Depe
 
 
 @my_invitations_api_router.get("", response_model= Page[MyInvitation], summary= 'My pending invitations')
-def get_my_invitations(query: InvitationListQuery, user: dict = Depends(require_auth)):
+def get_my_invitations(query: Annotated[InvitationListQuery, Query()], user: dict = Depends(require_auth)):
     """Topics the user is invited to. Newest first."""
     return invitations_service.get_my_invitations(user, query)
 

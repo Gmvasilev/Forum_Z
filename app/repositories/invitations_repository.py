@@ -12,7 +12,7 @@ def get_topic_invitations(topic_id: int, limit: int, offset: int) -> list[tuple]
         JOIN users u ON u.user_id = i.user_id
         WHERE topic_id = ? 
         ORDER BY u.username
-        LIMIT = ? OFFSET = ?
+        LIMIT ? OFFSET ?
         """,
         (topic_id,limit,offset))
 
@@ -82,7 +82,7 @@ def get_my_invitations(user_id: int, limit: int, offset: int) -> list[tuple]:
         JOIN topics t ON t.topic_id = i.topic_id
         JOIN users u ON u.user_id = t.author_id
         WHERE i.user_id = ? AND i.is_accepted = 0 AND i.answered_at IS NULL
-        LIMIT = ? OFFSET = ?
+        LIMIT ? OFFSET ?
         """,
         (user_id, limit, offset)
     )

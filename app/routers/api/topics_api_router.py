@@ -73,7 +73,8 @@ def clear_best_reply(topic_id: int, user: dict = Depends(require_not_blocked)):
 @invitations_api_router.get("", response_model= Page[InvitationResponse],
                             summary= 'List everyone invited in the topic.'
                             )
-def get_topic_invitations(topic_id: int, query: InvitationListQuery, user: dict = Depends(require_auth)):
+def get_topic_invitations(topic_id: int, query: Annotated[InvitationListQuery, Query()],
+                          user: dict = Depends(require_auth)):
     return invitations_service.get_topic_invitations(topic_id, user, query)
 
 
