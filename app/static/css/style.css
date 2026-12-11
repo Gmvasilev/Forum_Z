@@ -675,3 +675,12 @@ dialog.dialog::backdrop { background: rgba(8, 9, 13, .72); }
 .field__check.is-ok { color: var(--accent-light); }
 .input__ok { color: var(--accent-light); cursor: default; }
 .input.is-invalid .input__ok { display: none; }
+
+/* Home: chips, sort toggle and page buttons are links (filters live in the URL) */
+a.chip, a.seg__btn { display: inline-flex; align-items: center; }
+.search__key {
+  display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 5px; border: 1px solid var(--line-strong); color: var(--text-3);
+  font: 500 11px/1 var(--font-mono);
+}
+.search input::-webkit-search-cancel-button { filter: grayscale(1) opacity(.6); }

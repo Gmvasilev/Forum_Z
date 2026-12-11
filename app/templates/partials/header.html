@@ -1,5 +1,5 @@
 {#- Shared header. Page context: nav ("board" | "top-users" | "invitations" | "admin"),
-    hide_new_topic (new/edit topic). -#}
+    show_search + query (home only), hide_new_topic (new/edit topic). -#}
 <header class="site-header">
   <div class="site-header__inner">
     <a class="logo" href="/"><span class="logo__mark">Z</span>Forum Z</a>
@@ -22,6 +22,19 @@
     <span class="site-header__spacer"></span>
 
     <div class="site-header__actions">
+      {% if show_search and current_user %}
+      {#- Home only: filters the list, keeping the category and sort -#}
+      <form class="search" action="/" method="get" role="search">
+        {{ icon("search") }}
+        <label class="sr-only" for="header-search">Search topics</label>
+        <input id="header-search" name="search" type="search" placeholder="Search topics" maxlength="128"
+               value="{{ query.search or '' }}" data-search-input>
+        {% if query.category_id %}<input type="hidden" name="category_id" value="{{ query.category_id }}">{% endif %}
+        {% if query.sort_by.value != 'created_at' %}<input type="hidden" name="sort_by" value="{{ query.sort_by.value }}">{% endif %}
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+      </form>
+      {% endif %}
+
 
       {% if current_user %}
         {% if not hide_new_topic and not current_user.is_blocked %}
