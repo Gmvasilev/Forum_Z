@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status_code }}{% endblock %}
+
+{% block content %}
+<div class="error-page{% if error.down %} error-page--down{% endif %}">
+  <div class="error-page__icon">{{ icon(error.icon) }}</div>
+  <p class="error-page__code mono">Error {{ status_code }}</p>
+  <h1 class="error-page__title">{{ error.title }}</h1>
+  {% if error.text %}<p class="error-page__text">{{ error.text }}</p>{% endif %}
+  <div class="error-page__actions">
+    {% if error.down %}
+    <button class="btn btn--primary" type="button" data-reload>{{ icon("refresh") }} Try again</button>
+    <a class="btn btn--ghost" href="/">Back to board</a>
+    {% else %}
+    <a class="btn btn--primary" href="/">Back to board</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

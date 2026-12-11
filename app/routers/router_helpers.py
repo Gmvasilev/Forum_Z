@@ -3,7 +3,10 @@ from services import auth_service
 from exceptions import handled_errors
 from config import settings
 
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from exceptions.app_errors import AppError, AuthenticationError, WebRedirect
 
 
@@ -84,7 +87,7 @@ def register_api_exception_handlers(app: FastAPI):
     async def app_error_handler(request: Request, exc: AppError):
         """NotFoundError -> 404, ForbiddenError -> 403, other AppError -> its status_code.
         /api keeps JSON; web pages get a redirect (401 -> /login) or a page."""
-        if request.url.path.startswith("/api/"):
+        if _is_api(request):
             return JSONResponse(
                 status_code=exc.status_code,
                 content={"detail": exc.message},
@@ -96,5 +99,31 @@ def register_api_exception_handlers(app: FastAPI):
         if isinstance(exc, AuthenticationError):
             return RedirectResponse("/login", status_code=303)
 
-        # TODO: render the error page template (404 / 403 / 503)
-        return PlainTextResponse(exc.message, status_code=exc.status_code)
+        return _web_error_page(request, exc.status_code, exc.message)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request: Request, exc: StarletteHTTPException):
+        """Unknown routes (404), wrong methods (405): JSON for /api, the error page for web pages."""
+        if _is_api(request):
+            return await http_exception_handler(request, exc)
+
+        return _web_error_page(request, exc.status_code, str(exc.detail))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError):
+        """/api keeps FastAPI's 422 body; a bad web URL (/topics/abc) is a page that doesn't exist."""
+        if _is_api(request):
+            return await request_validation_exception_handler(request, exc)
+
+        return _web_error_page(request, 404)
+
+
+def _is_api(request: Request) -> bool:
+    return request.url.path.startswith("/api/")
+
+
+def _web_error_page(request: Request, status_code: int, message: str = ""):
+    # Imported here: web_helpers imports authenticate from this module
+    from routers.web.web_helpers import render_error
+
+    return render_error(request, status_code, message)

@@ -145,3 +145,68 @@ def render(
             page.headers.raw.append((key, value))
 
     return page
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Error page (404 / 403 / 503 / anything else), rendered by the global handlers for non-/api requests
+# ----------------------------------------------------------------------------------------------------------------------
+
+
+def _error_content(status_code: int, message: str, path: str) -> dict:
+    if status_code == 404:
+        if path.startswith("/topics/"):
+            return {
+                "icon": "search",
+                "title": "We couldn't find that topic",
+                "text": "It may have been deleted, or it's a private topic you haven't been invited to.",
+            }
+        return {
+            "icon": "compass",
+            "title": "We couldn't find that page",
+            "text": "Check the address, or head back to the board.",
+        }
+
+    if status_code == 403:
+        return {"icon": "lock", "title": "You don't have permission to do that", "text": message}
+
+    if status_code == 503:
+        return {
+            "icon": "database",
+            "title": "Forum Z is temporarily unavailable",
+            "text": "We can't reach the database right now. Your data is safe. Try again in a moment.",
+            "down": True,
+        }
+
+    return {"icon": "alert", "title": "Something went wrong", "text": message or "Please try again in a moment."}
+
+
+def _error_header_context(request: Request) -> dict:
+    """The header for the error page. When the database itself is the problem, fall back to the token's claims."""
+    try:
+        user = authenticate(request, Response())
+    except Exception:
+        return header_context(None)
+
+    if user is None:
+        return header_context(None)
+
+    try:
+        return header_context(user)
+    except Exception:
+        return {
+            "current_user": {"username": user.get("username"), "email": "", "role": user.get("role"), "is_blocked": False},
+            "invitation_count": 0,
+        }
+
+
+def render_error(request: Request, status_code: int, message: str = ""):
+    return templates.TemplateResponse(
+        request,
+        "error.html",
+        {
+            **_error_header_context(request),
+            "status_code": status_code,
+            "error": _error_content(status_code, message, request.url.path),
+        },
+        status_code=status_code,
+    )
