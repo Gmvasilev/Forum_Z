@@ -4,9 +4,10 @@ from starlette import status
 from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, TopicCreate, TopicUpdate, TopicLockRequest, \
      TopicVisibilityRequest, BestReplyRequest
 from routers.api.api_helpers import require_admin, require_auth, require_not_blocked
-from services import topics_service
+from services import topics_service, invitations_service
+from models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest, InvitationListQuery
 
-from models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest
+
 
 # /api/topics/{topic_id}
 topics_api_router = APIRouter(prefix = '/api/topics', tags=["Topics"])
@@ -69,11 +70,11 @@ def clear_best_reply(topic_id: int, user: dict = Depends(require_not_blocked)):
 #----- Invitations -----------------------------------------------------------------------------------------------------
 
 
-@invitations_api_router.get("", response_model= list[InvitationResponse],
+@invitations_api_router.get("", response_model= Page[InvitationResponse],
                             summary= 'List everyone invited in the topic.'
                             )
-def get_topic_invitations(topic_id: int, user: dict = Depends(require_auth)):
-    return invitations_service.get_topic_invitations(topic_id, user)
+def get_topic_invitations(topic_id: int, query: InvitationListQuery, user: dict = Depends(require_auth)):
+    return invitations_service.get_topic_invitations(topic_id, user, query)
 
 
 @invitations_api_router.post("", response_model= InvitationResponse, status_code= status.HTTP_201_CREATED,
@@ -89,6 +90,6 @@ def delete_invited_user(topic_id: int, user_id: int, user: dict = Depends(requir
 
 @invitations_api_router.put("/me", response_model= InvitationResponse, summary = 'Accept or decline an invitation, '
                                                                                  'or leave topic.')
-def answer_invitaion(topic_id: int, data: InvitationAnswerRequest, user: dict = Depends(require_auth)):
+def answer_invitation(topic_id: int, data: InvitationAnswerRequest, user: dict = Depends(require_auth)):
     """Accepted -> Declined - this is how a user leaves a private topic. Declined -> Accepted is not allowed (409)."""
     return invitations_service.answer_invitation(topic_id, user, data.status)
