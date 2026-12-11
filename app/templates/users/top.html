@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Top users{% endblock %}
+
+{% block content %}
+<div class="page page--board">
+  <h1 class="page-title">Top users</h1>
+  <p class="page-sub">The 10 most helpful users, ranked by the likes and dislikes on their replies.</p>
+
+  {% if top %}
+  <div class="rank-grid rank-grid--head mono" aria-hidden="true">
+    <span>Rank</span><span>User</span><span></span><span class="rating-head">Rating</span>
+  </div>
+  <ol class="rank-list">
+    {% for row in top %}
+    {% set podium = loop.index <= 3 %}
+    <li class="rank-row{% if podium %} is-podium{% endif %}{% if row.user_id == my_id %} is-me{% endif %}">
+      <div class="rank-grid">
+        <span class="rank{% if podium %} rank--podium{% endif %}">{{ loop.index }}</span>
+        <span class="rank-user">
+          <span class="avatar avatar--md">{{ row.username | initials }}</span>
+          <b>{{ row.username }}</b>
+          {% if row.user_id == my_id %}<span class="badge badge--accent">You</span>{% endif %}
+        </span>
+        <span class="bar" aria-hidden="true"><span class="bar__fill" style="width: {{ (row.rating / best_rating * 100) | round(1) }}%"></span></span>
+        <span class="rating">{{ "%.2f" | format(row.rating) }}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <div class="empty-state empty-state--compact">
+    <div class="empty-state__icon">{{ icon("trophy") }}</div>
+    <h2>No ratings yet</h2>
+    <p>Ratings come from likes and dislikes on replies.</p>
+  </div>
+  {% endif %}
+
+  <div class="notice rating-info">
+    {{ icon("info") }}
+    <div>
+      <b>How rating works</b>
+      Rating = share of likes × √(likes + dislikes). Lots of mostly-liked replies rank higher than a few perfect ones.
+    </div>
+  </div>
+</div>
+{% endblock %}
