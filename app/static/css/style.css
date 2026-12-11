@@ -756,3 +756,12 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
 .user-row__error { margin-top: 6px; text-align: right; }
 .admin-note { display: flex; align-items: center; gap: 8px; margin-top: 24px; font-size: 13.5px; color: var(--text-3); }
 @media (max-width: 860px) { .admin-search .seg { display: none; } }
+
+/* Top users */
+.rank-list { margin: 0; padding: 0; list-style: none; }
+.rank-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rank-user b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rating-head { text-align: right; }
+.rating-info { margin-top: 28px; align-items: flex-start; }
+.rating-info > .icon { margin-top: 3px; }
+.bar, .bar__fill { display: block; }
