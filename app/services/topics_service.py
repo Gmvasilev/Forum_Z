@@ -1,6 +1,7 @@
 from exceptions.app_errors import AuthorizationError, RefferenceNotFoundError, InvalidInputError
 from models.topic import TopicCreate, TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
 from repositories import topics_repository, replies_repository
+from services import users_service
 
 
 # ----------------------------------------------------------------------------------------------
@@ -122,6 +123,18 @@ def update_topic(topic_id: int, user: dict | None, data: TopicUpdate) -> TopicDe
         _ensure_category_exists(changes['category_id'])
 
     topics_repository.update_topic(topic_id, changes)
+
+    return _detail(topic_id)
+
+
+def get_topic_for_edit(topic_id: int, user: dict | None) -> TopicDetail:
+    """The topic for the edit form: only its author, and not while blocked (role and blocked flag from the DB)."""
+    topic = _load_visible(topic_id, user)
+
+    if topic is None:
+        raise RefferenceNotFoundError("The topic does not exist")
+    if not _can_modify(topic, users_service.load_user(user)):
+        raise AuthorizationError('You do not have permission to modify this topic.')
 
     return _detail(topic_id)
 

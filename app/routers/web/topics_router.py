@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Request, Response
 
+from exceptions.app_errors import AuthorizationError
 from models.topic import TopicDetail
-from routers.web.web_helpers import render, require_web_auth
+from routers.web.web_helpers import CATEGORIES, render, require_web_auth
 from services import reactions_service, replies_service, topics_service, users_service
 
 
@@ -28,6 +29,30 @@ def _topic_view(topic: TopicDetail, me: dict) -> dict:
         "can_delete_topic": is_author or is_admin,
         "can_lock": is_admin,
     }
+
+
+# /topics/new must be declared before /topics/{topic_id}
+@topics_router.get("/new")
+def new_topic_page(request: Request, response: Response, user: dict = Depends(require_web_auth)):
+    if users_service.load_user(user)["is_blocked"]:
+        raise AuthorizationError("Your account is blocked, so you can't create topics.")
+
+    return render(
+        request, response, "topics/form.html", user=user,
+        nav="board", hide_new_topic=True,
+        topic=None, categories=CATEGORIES,
+    )
+
+
+@topics_router.get("/{topic_id}/edit")
+def edit_topic_page(topic_id: int, request: Request, response: Response, user: dict = Depends(require_web_auth)):
+    topic = topics_service.get_topic_for_edit(topic_id, user)   # 404 / 403 for anyone but the author
+
+    return render(
+        request, response, "topics/form.html", user=user,
+        nav="board", hide_new_topic=True,
+        topic=topic, categories=CATEGORIES,
+    )
 
 
 @topics_router.get("/{topic_id}")

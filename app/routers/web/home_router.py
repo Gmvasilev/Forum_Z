@@ -6,19 +6,13 @@ from pydantic import ValidationError
 
 from exceptions.app_errors import WebRedirect
 from models.topic import SortOrder, TopicListQuery, TopicSortBy
-from routers.web.web_helpers import render, require_web_auth
+from routers.web.web_helpers import CATEGORIES, render, require_web_auth
 from services import topics_service
 
 
 home_router = APIRouter(tags=["Web: Home"], include_in_schema=False)
 
 PAGE_SIZE = 10
-
-# There is no categories endpoint: the ids come from build_sql/db_seed_script.sql
-CATEGORIES = [
-    {"category_id": 1, "category_name": "General Discussion"},
-    {"category_id": 2, "category_name": "Issues"},
-]
 
 _FILTER_KEYS = ("search", "category_id", "sort_by", "page")
 

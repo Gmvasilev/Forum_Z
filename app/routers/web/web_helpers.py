@@ -20,6 +20,13 @@ TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 
+# There is no categories endpoint: the ids come from build_sql/db_seed_script.sql
+CATEGORIES = [
+    {"category_id": 1, "category_name": "General Discussion", "description": "Anything about the game"},
+    {"category_id": 2, "category_name": "Issues", "description": "Bugs, crashes and problems"},
+]
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # Template filters
 # ----------------------------------------------------------------------------------------------------------------------
