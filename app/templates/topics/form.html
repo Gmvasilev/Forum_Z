@@ -1,3 +1,93 @@
 {% extends "base.html" %}
+{#- New topic (topic is None) and edit topic share this form. Limits mirror TopicCreate / TopicUpdate. -#}
+{% set editing = topic is not none %}
+{% block title %}{{ "Edit topic" if editing else "New topic" }}{% endblock %}
+
 {% block content %}
+<div class="page page--form">
+  {% if editing %}
+  <a class="back-link" href="/topics/{{ topic.topic_id }}">{{ icon("chevron-left") }} Back to topic</a>
+  {% else %}
+  <a class="back-link" href="/">{{ icon("chevron-left") }} Back to board</a>
+  {% endif %}
+  <h1 class="page-title">{{ "Edit topic" if editing else "New topic" }}</h1>
+
+  <form class="form-stack topic-form" id="topic-form" novalidate
+        {% if editing %}data-topic-id="{{ topic.topic_id }}"{% endif %}>
+    <fieldset class="topic-form__fieldset">
+      <legend class="field__label mono">Category</legend>
+      <div class="radio-cards">
+        {% for category in categories %}
+        <label class="radio-card">
+          <input type="radio" name="category_id" value="{{ category.category_id }}"
+                 {% if editing and topic.category.category_id == category.category_id %}checked
+                 {% elif not editing and loop.first %}checked{% endif %}>
+          <span class="radio-card__dot" aria-hidden="true"></span>
+          <span>
+            <b>{{ category.category_name }}</b>
+            <span class="radio-card__desc">{{ category.description }}</span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div>
+      <div class="field__top">
+        <label class="field__label mono" for="title">Title</label>
+        <span class="field__counter mono" data-counter="title" data-max="128"></span>
+      </div>
+      <div class="input input--title">
+        <input id="title" name="title" maxlength="128" required value="{{ topic.title if editing else '' }}"
+               placeholder="What's it about?" {% if not editing %}autofocus{% endif %}>
+      </div>
+      <p class="field__hint" data-hint-for="title">16 to 128 characters.</p>
+      <p class="field__error field__check" data-error-for="title" hidden></p>
+    </div>
+
+    <div>
+      <div class="field__top">
+        <label class="field__label mono" for="content">Content</label>
+        <span class="field__counter mono" data-counter="content" data-max="8192"></span>
+      </div>
+      <textarea class="textarea" id="content" name="content" maxlength="8192" required
+                placeholder="Describe it in detail…">{{ topic.content if editing else '' }}</textarea>
+      <p class="field__hint" data-hint-for="content">32 to 8192 characters.</p>
+      <p class="field__error field__check" data-error-for="content" hidden></p>
+    </div>
+
+    {% if editing %}
+    <div class="notice notice--compact">
+      {{ icon("info") }}
+      <span>To make this topic private or public, use <strong>Make {{ "public" if topic.is_private else "private" }}</strong> on the topic page.</span>
+    </div>
+    {% else %}
+    <label class="switch-row">
+      <span class="switch-row__text">
+        {{ icon("eye-off") }}
+        <span>
+          <b>Private topic</b>
+          <span class="switch-row__desc">Only you, admins and people you invite can see it. You can change this later.</span>
+        </span>
+      </span>
+      <span class="switch">
+        <input type="checkbox" name="is_private" role="switch" aria-label="Private topic">
+        <span class="switch__track"></span>
+      </span>
+    </label>
+    {% endif %}
+
+    <p class="field__error" data-form-error role="alert" hidden></p>
+
+    <div class="form-footer">
+      <p class="form-footer__note">{{ "Editing" if editing else "Posting" }} as <b>{{ current_user.username }}</b></p>
+      <a class="btn btn--plain" href="{{ '/topics/%d' % topic.topic_id if editing else '/' }}">Cancel</a>
+      <button class="btn btn--primary" type="submit">
+        {{ "Save changes" if editing else "Create topic" }} {{ icon("arrow-right") }}
+      </button>
+    </div>
+  </form>
+</div>
 {% endblock %}
+
+{% block scripts %}<script src="/static/js/topic_form.js"></script>{% endblock %}

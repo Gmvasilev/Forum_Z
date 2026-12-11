@@ -1,0 +1,63 @@
+{#- Shared header. Page context: nav ("board" | "top-users" | "invitations" | "admin"),
+    show_search + query (home only), hide_new_topic (new/edit topic). -#}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="logo" href="/"><span class="logo__mark">Z</span>Forum Z</a>
+
+    {% if current_user %}
+    <nav class="nav" aria-label="Main">
+      <a class="nav__link{% if nav == 'board' %} is-active{% endif %}" href="/">Board</a>
+      <a class="nav__link{% if nav == 'top-users' %} is-active{% endif %}" href="/top-users">Top users</a>
+      <a class="nav__link{% if nav == 'invitations' %} is-active{% endif %}" href="/invitations">Invitations
+        <span class="count" data-invite-count {% if not invitation_count %}hidden{% endif %}>{{ invitation_count }}</span></a>
+      {% if current_user.role == 'admin' %}
+      <a class="nav__link{% if nav == 'admin' %} is-active{% endif %}" href="/admin/users">Admin</a>
+      {% endif %}
+    </nav>
+    {% else %}
+    <nav class="nav" aria-label="Main">
+      <a class="nav__link{% if nav == 'top-users' %} is-active{% endif %}" href="/top-users">Top users</a>
+    </nav>
+    {% endif %}
+
+    <span class="site-header__spacer"></span>
+
+    <div class="site-header__actions">
+      {% if show_search and current_user %}
+      {#- Home only: filters the list, keeping the category and sort -#}
+      <form class="search" action="/" method="get" role="search">
+        {{ icon("search") }}
+        <label class="sr-only" for="header-search">Search topics</label>
+        <input id="header-search" name="search" type="search" placeholder="Search topics" maxlength="128"
+               value="{{ query.search or '' }}" data-search-input>
+        {% if query.category_id %}<input type="hidden" name="category_id" value="{{ query.category_id }}">{% endif %}
+        {% if query.sort_by.value != 'created_at' %}<input type="hidden" name="sort_by" value="{{ query.sort_by.value }}">{% endif %}
+        <kbd class="search__key" aria-hidden="true">/</kbd>
+      </form>
+      {% endif %}
+
+
+      {% if current_user %}
+        {% if not hide_new_topic and not current_user.is_blocked %}
+        <a class="btn btn--primary btn--header" href="/topics/new">{{ icon("plus") }} New topic</a>
+        {% endif %}
+        <div class="menu-wrap" data-menu>
+          <button class="avatar avatar--header" type="button" aria-haspopup="menu" aria-expanded="false"
+                  aria-label="Account menu">{{ current_user.username | initials }}</button>
+          <div class="menu" role="menu" hidden>
+            <div class="menu__head">
+              <b>{{ current_user.username }}</b>
+              <span>{{ current_user.email }}</span>
+            </div>
+            <a class="menu__item menu__item--first" role="menuitem" href="/account">{{ icon("user") }} My account</a>
+            <a class="menu__item" role="menuitem" href="/invitations">{{ icon("inbox") }} Invitations</a>
+            <button class="menu__item menu__item--danger" role="menuitem" type="button" data-logout>{{ icon("log-out") }} Log out</button>
+          </div>
+        </div>
+      {% else %}
+        <a class="btn btn--ghost btn--header" href="/login">Log in</a>
+        <a class="btn btn--primary btn--header" href="/register">Create account</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

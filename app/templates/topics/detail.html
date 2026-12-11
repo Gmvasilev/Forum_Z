@@ -1,3 +1,255 @@
 {% extends "base.html" %}
+{% block title %}{{ topic.title }}{% endblock %}
+
+{% macro reaction_buttons(reply, mine) -%}
+  {%- set own = reply.author_id == view.user_id -%}
+  {%- set why = "You can't react to your own reply" if own else ("This topic is locked" if not view.can_react else "") -%}
+  <button class="act{% if mine == 'like' %} is-on{% endif %}" type="button" data-react="like"
+          aria-pressed="{{ 'true' if mine == 'like' else 'false' }}"
+          {% if why %}aria-disabled="true" title="{{ why }}"{% else %}title="Like"{% endif %}>
+    {{ icon("thumbs-up") }}<span class="sr-only">Likes</span><span data-count="like">{{ reply.likes }}</span>
+  </button>
+  <button class="act{% if mine == 'dislike' %} is-on{% endif %}" type="button" data-react="dislike"
+          aria-pressed="{{ 'true' if mine == 'dislike' else 'false' }}"
+          {% if why %}aria-disabled="true" title="{{ why }}"{% else %}title="Dislike"{% endif %}>
+    {{ icon("thumbs-down") }}<span class="sr-only">Dislikes</span><span data-count="dislike">{{ reply.dislikes }}</span>
+  </button>
+{%- endmacro %}
+
 {% block content %}
+<div class="page page--topic" id="topic" data-topic-id="{{ topic.topic_id }}">
+  <div class="topic-layout">
+    <div class="topic-main">
+      <nav class="crumbs mono" aria-label="Breadcrumb">
+        <a href="/">Board</a><span>/</span>
+        <a href="/?category_id={{ topic.category.category_id }}">{{ topic.category.category_name }}</a>
+      </nav>
+
+      <div class="topic-badges">
+        {% if topic.best_reply_id %}<span class="badge badge--accent">{{ icon("check", "icon--sm") }} Solved</span>{% endif %}
+        <span class="badge badge--soft">{{ topic.category.category_name }}</span>
+        <span class="badge badge--soft">{{ "Private" if topic.is_private else "Public" }}</span>
+        {% if topic.is_locked %}<span class="badge badge--danger">{{ icon("lock", "icon--sm") }} Locked</span>{% endif %}
+      </div>
+
+      <h1 class="topic-title">{{ topic.title }}</h1>
+      <p class="topic-meta mono">
+        <span data-reply-total>{{ replies | length }}</span> {{ "reply" if replies | length == 1 else "replies" }}
+        · Started {{ topic.created_at | ago }}
+      </p>
+
+      {# ---- Opening post (#1) ---- #}
+      <article class="post post--op" id="p1">
+        <div class="avatar">{{ topic.author.username | initials }}</div>
+        <div>
+          <header class="post__head">
+            <span class="post__author">{{ topic.author.username }}</span>
+            <span class="badge">Author</span>
+            <span class="post__when mono"><a class="post__num" href="#p1">#1</a> · {{ topic.created_at | ago }}</span>
+          </header>
+          <div class="post__body">{{ topic.content }}</div>
+        </div>
+      </article>
+
+      {# ---- Best reply box ---- #}
+      {% if best %}
+      {% set best_n, best_reply = best %}
+      <section class="best-reply" aria-label="Best reply">
+        <div class="best-reply__head">
+          <span class="best-reply__label mono">{{ icon("check", "icon--sm") }} Best reply</span>
+          <span class="best-reply__from">from {{ best_reply.author_username }} in #{{ best_n }}</span>
+          <a class="best-reply__jump mono" href="#p{{ best_n }}">Jump {{ icon("arrow-right", "icon--sm") }}</a>
+        </div>
+        <p class="post__body">{{ best_reply.content }}</p>
+      </section>
+      {% endif %}
+
+      {# ---- Replies ---- #}
+      <h2 class="replies-head mono">Replies <b data-reply-total>{{ replies | length }}</b></h2>
+
+      <div data-replies>
+      {% for n, reply in replies %}
+        {% set own = reply.author_id == view.user_id %}
+        {% set is_best = reply.reply_id == topic.best_reply_id %}
+        <article class="post" id="p{{ n }}" data-reply-id="{{ reply.reply_id }}" {% if is_best %}data-best{% endif %}>
+          <div class="avatar">{{ reply.author_username | initials }}</div>
+          <div>
+            <header class="post__head">
+              <span class="post__author">{{ reply.author_username }}</span>
+              {% if reply.author_id == topic.author.user_id %}<span class="badge">Author</span>{% endif %}
+              {% if is_best %}<span class="badge badge--accent">Best reply</span>{% endif %}
+              <span class="post__when mono"><a class="post__num" href="#p{{ n }}" data-num>#{{ n }}</a> · {{ reply.created_at | ago }}</span>
+            </header>
+            <div class="post__body" data-body>{{ reply.content }}</div>
+
+            <div class="post__actions" data-actions>
+              {{ reaction_buttons(reply, my_reactions.get(reply.reply_id)) }}
+              {% if own and view.can_edit_replies %}
+              <button class="act" type="button" data-edit>{{ icon("edit") }} Edit</button>
+              {% endif %}
+              {% if own or view.can_delete_any_reply %}
+              <button class="act act--danger" type="button" data-delete>{{ icon("trash") }} Delete</button>
+              {% endif %}
+              {% if view.can_modify_topic %}
+                {% if is_best %}
+                <button class="act act--best is-on" type="button" data-best="clear" title="Unmark as best reply">{{ icon("check") }} Best reply</button>
+                {% else %}
+                <button class="act act--best" type="button" data-best="set">{{ icon("check") }} Mark as best</button>
+                {% endif %}
+              {% endif %}
+            </div>
+
+            <div class="confirm" data-delete-confirm hidden>
+              Delete this reply? This can't be undone.
+              <div class="confirm__actions">
+                <button class="btn btn--ghost btn--xs" type="button" data-delete-cancel>Cancel</button>
+                <button class="btn btn--danger btn--xs" type="button" data-delete-confirm-btn>Delete reply</button>
+              </div>
+            </div>
+            <p class="field__error" data-error role="alert" hidden></p>
+          </div>
+        </article>
+      {% endfor %}
+      </div>
+
+      {% if not replies %}
+      <p class="muted replies-empty">No replies yet.{% if view.can_reply %} Start the conversation below.{% endif %}</p>
+      {% endif %}
+
+      {# ---- Reply form / notices ---- #}
+      {% if topic.is_locked %}
+      <div class="notice notice--locked reply-notice">
+        {{ icon("lock", "icon--lg") }}
+        <div><b>This topic is locked</b>An admin closed it. You can still read it, but replies and reactions are turned off.</div>
+      </div>
+      {% elif view.is_blocked %}
+      <div class="notice notice--locked reply-notice">
+        {{ icon("ban", "icon--lg") }}
+        <div><b>Your account is blocked</b>You can still read topics, but you can't reply or edit.</div>
+      </div>
+      {% else %}
+      <form class="reply-form" id="reply-form" novalidate>
+        <label class="field__label mono" for="reply-content">Your reply</label>
+        <textarea class="textarea textarea--reply" id="reply-content" name="content" placeholder="Write your reply…" maxlength="8192" required></textarea>
+        <p class="field__error" data-error-for="content" hidden></p>
+        <p class="field__error" data-form-error role="alert" hidden></p>
+        <div class="reply-form__foot">
+          <span class="field__counter mono" data-counter="content" data-max="8192">0 / 8192</span>
+          <button class="btn btn--primary btn--sm" type="submit">Post reply {{ icon("arrow-right") }}</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+
+    {# ---- Sidebar ---- #}
+    <aside class="topic-aside" aria-label="Topic actions">
+      {% if view.is_author %}
+      <div class="aside-group" data-aside-group>
+        <p class="aside-group__label mono">Your topic</p>
+        <div class="aside-group__actions">
+          {% if view.can_modify_topic %}
+          <a class="act" href="/topics/{{ topic.topic_id }}/edit">{{ icon("edit") }} Edit topic</a>
+          <button class="act" type="button" data-visibility="{{ 'public' if topic.is_private else 'private' }}">
+            {% if topic.is_private %}{{ icon("globe") }} Make public{% else %}{{ icon("eye-off") }} Make private{% endif %}
+          </button>
+          {% endif %}
+          {% if view.can_manage_invites %}
+          <button class="act" type="button" data-manage-invites>{{ icon("users") }} Manage invites</button>
+          {% endif %}
+          <button class="act act--danger" type="button" data-topic-delete>{{ icon("trash") }} Delete topic</button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if view.is_admin %}
+      <div class="aside-group" data-aside-group>
+        <p class="aside-group__label mono">Moderation</p>
+        <div class="aside-group__actions">
+          <button class="act" type="button" data-lock="{{ 'unlock' if topic.is_locked else 'lock' }}">
+            {% if topic.is_locked %}{{ icon("unlock") }} Unlock topic{% else %}{{ icon("lock") }} Lock topic{% endif %}
+          </button>
+          {% if view.can_manage_invites and not view.is_author %}
+          <button class="act" type="button" data-manage-invites>{{ icon("users") }} Manage invites</button>
+          {% endif %}
+          {% if not view.is_author %}
+          <button class="act act--danger" type="button" data-topic-delete>{{ icon("trash") }} Delete topic</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if view.is_invitee %}
+      <div class="aside-group" data-aside-group>
+        <p class="aside-group__label mono">Private topic</p>
+        <p class="aside-group__text">You're here because {{ topic.author.username }} invited you.</p>
+        <div class="aside-group__actions">
+          <button class="act" type="button" data-leave>{{ icon("log-out") }} Leave topic</button>
+        </div>
+        <div class="confirm" data-leave-confirm hidden>
+          Leave this topic? You'll need a new invitation to see it again.
+          <div class="confirm__actions">
+            <button class="btn btn--ghost btn--xs" type="button" data-leave-cancel>Stay</button>
+            <button class="btn btn--danger btn--xs" type="button" data-leave-confirm-btn>Leave</button>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if view.can_delete_topic %}
+      <div class="confirm" data-topic-delete-confirm hidden>
+        Delete this topic and all its replies? This can't be undone.
+        <div class="confirm__actions">
+          <button class="btn btn--ghost btn--xs" type="button" data-topic-delete-cancel>Cancel</button>
+          <button class="btn btn--danger btn--xs" type="button" data-topic-delete-confirm-btn>Delete</button>
+        </div>
+      </div>
+      {% endif %}
+      <p class="field__error" data-aside-error role="alert" hidden></p>
+    </aside>
+  </div>
+
+  {% if view.is_invitee %}
+  <div class="empty-state" data-left-state hidden>
+    <div class="empty-state__icon">{{ icon("log-out") }}</div>
+    <h2>You left this topic</h2>
+    <p>It's private, so you won't see it anymore unless {{ topic.author.username }} invites you again.</p>
+    <a class="btn btn--primary" href="/">Back to board</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if view.can_manage_invites %}
+<dialog class="dialog" id="invites-dialog" aria-labelledby="invites-title">
+  <div class="dialog__head">
+    <div>
+      <h2 class="dialog__title" id="invites-title">Manage invites</h2>
+      <p class="dialog__sub">Only people who accept can see this private topic.</p>
+    </div>
+    <button class="btn btn--icon" type="button" data-dialog-close aria-label="Close">{{ icon("x") }}</button>
+  </div>
+
+  <form class="invite-form" id="invite-form" novalidate>
+    <div class="invite-form__row">
+      <div class="input">
+        {{ icon("user") }}
+        <label class="sr-only" for="invite-username">Username</label>
+        <input id="invite-username" name="username" placeholder="Username" maxlength="16" autocomplete="off" required>
+      </div>
+      <button class="btn btn--primary" type="submit">Invite</button>
+    </div>
+    <p class="field__error" data-error-for="username" hidden></p>
+    <p class="field__error" data-form-error role="alert" hidden></p>
+  </form>
+
+  <p class="list-label mono"><b data-invite-total>0</b> invited</p>
+  <div data-invite-people>
+    <p class="muted invite-people__note" data-invite-loading>Loading…</p>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/topic.js"></script>
+<script src="/static/js/topic_invites.js"></script>
 {% endblock %}

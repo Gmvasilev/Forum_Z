@@ -1,3 +1,91 @@
 {% extends "base.html" %}
+{% block title %}All topics{% endblock %}
+
 {% block content %}
+<div class="page page--home">
+  <div class="home-head">
+    <h1 class="page-title">{% if query.search %}Results for “{{ query.search }}”{% else %}All topics{% endif %}</h1>
+    <div class="seg" role="group" aria-label="Sort topics">
+      <a class="seg__btn{% if query.sort_by.value == 'created_at' %} is-active{% endif %}"
+         href="{{ link(sort_by='created_at', page=1) }}"
+         {% if query.sort_by.value == 'created_at' %}aria-current="true"{% endif %}>Latest</a>
+      <a class="seg__btn{% if query.sort_by.value == 'reply_count' %} is-active{% endif %}"
+         href="{{ link(sort_by='reply_count', page=1) }}"
+         {% if query.sort_by.value == 'reply_count' %}aria-current="true"{% endif %}>Most replies</a>
+    </div>
+  </div>
+
+  <nav class="chips" aria-label="Categories">
+    <a class="chip{% if not query.category_id %} is-active{% endif %}" href="{{ link(category_id=None, page=1) }}">All</a>
+    {% for category in categories %}
+    <a class="chip{% if query.category_id == category.category_id %} is-active{% endif %}"
+       href="{{ link(category_id=category.category_id, page=1) }}">{{ category.category_name }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if topics %}
+  <div class="topic-list">
+    {% for topic in topics %}
+    <a class="topic-row" href="/topics/{{ topic.topic_id }}">
+      <div class="topic-row__inner">
+        <div class="topic-row__top">
+          <span class="topic-row__cat">{{ topic.category.category_name }}</span>
+          {% if topic.is_locked %}<span class="badge">{{ icon("lock", "icon--sm") }} Locked</span>{% endif %}
+          {% if topic.is_private %}<span class="badge">{{ icon("eye-off", "icon--sm") }} Private</span>{% endif %}
+        </div>
+        <h2 class="topic-row__title">{{ topic.title }}</h2>
+        <p class="topic-row__by">by <b>{{ topic.author.username }}</b></p>
+        <div class="topic-row__meta">
+          <span>{{ icon("message") }} <b>{{ topic.reply_count }}</b> {{ "reply" if topic.reply_count == 1 else "replies" }}</span>
+          <span>{{ icon("clock") }} Started {{ topic.created_at | ago }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="pagination">
+    <p class="mono muted">{{ total | thousands }} {{ "topic" if total == 1 else "topics" }} · Page {{ query.page }} / {{ last_page }}</p>
+    {% if last_page > 1 %}
+    <nav class="pagination__pages" aria-label="Pages">
+      {% if query.page > 1 %}
+      <a class="page-btn" href="{{ link(page=query.page - 1) }}" aria-label="Previous page">{{ icon("chevron-left") }}</a>
+      {% endif %}
+      {% for number in pages %}
+        {% if number is none %}
+        <span class="page-gap">…</span>
+        {% else %}
+        <a class="page-btn{% if number == query.page %} is-current{% endif %}" href="{{ link(page=number) }}"
+           {% if number == query.page %}aria-current="page"{% endif %}>{{ number }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if query.page < last_page %}
+      <a class="page-btn" href="{{ link(page=query.page + 1) }}" aria-label="Next page">{{ icon("chevron-right") }}</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+  </div>
+
+  {% elif query.search or query.category_id %}
+  <div class="empty-state">
+    <div class="empty-state__icon">{{ icon("search") }}</div>
+    <h2>No topics found</h2>
+    <p>
+      {% if query.search %}Nothing matches “{{ query.search }}”{% if query.category_id %} in this category{% endif %}.
+      Try a different search.{% else %}This category has no topics yet.{% endif %}
+    </p>
+    <a class="btn btn--ghost" href="/">Show all topics</a>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon">{{ icon("message") }}</div>
+    <h2>No topics yet</h2>
+    <p>Be the first to start a discussion.</p>
+    {% if not current_user.is_blocked %}
+    <a class="btn btn--primary" href="/topics/new">{{ icon("plus") }} New topic</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

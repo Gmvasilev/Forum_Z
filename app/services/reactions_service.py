@@ -13,6 +13,14 @@ def get_reply_reactions(reply_id: int, user: dict | None = None) -> ReactionResp
     return _build_response(reply_id, user["user_id"] if user else None)
 
 
+def get_my_reactions(topic_id: int, user: dict) -> dict[int, ReactionType]:
+    """The user's own reaction on each reply of a topic ({reply_id: like/dislike}), for highlighting
+    them on the topic page in one query. Raises NotFound if the topic is hidden from this user."""
+    topics_service.get_topic(topic_id, user)
+
+    return reactions_repository.user_reactions_for_topic(user["user_id"], topic_id)
+
+
 def set_reaction(user: dict, reply_id: int, reaction_type: ReactionType) -> ReactionResponse:
     """Like or dislike a reply. Reacting again with a different type switches it."""
     reply, topic = _load_reply_and_topic(reply_id, user)

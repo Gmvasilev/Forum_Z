@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 
@@ -11,11 +14,10 @@ from routers.api.reactions_api_router import reactions_api_router
 from routers.router_helpers import register_api_exception_handlers
 
 
-# from routers.web.home_router import home_router
-# from routers.web.topics_router import topics_routers
-# todo: import  replies_router
-# todo: import reactions_router
-# todo: import users_router
+from routers.web.auth_router import auth_router
+from routers.web.home_router import home_router
+from routers.web.topics_router import topics_router
+from routers.web.invitations_router import invitations_router
 
 
 RELOAD_SERVER = True # True reloads the server after every saved modification
@@ -26,6 +28,9 @@ if DEBUG:
 
 app = FastAPI(title="Forum Z")
 register_api_exception_handlers(app)
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # *** API Routers ***
 app.include_router(home_api_router)
@@ -39,9 +44,10 @@ app.include_router(replies_api_router)
 app.include_router(reactions_api_router)
     
 # *** WEB Routers ***
-# app.include_router(home_router)
-# app.include_router(topics_routers)
-# todo: other web routers
+app.include_router(auth_router)
+app.include_router(home_router)
+app.include_router(topics_router)
+app.include_router(invitations_router)
 
 
 
