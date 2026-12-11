@@ -19,6 +19,7 @@ from routers.web.home_router import home_router
 from routers.web.topics_router import topics_router
 from routers.web.invitations_router import invitations_router
 from routers.web.users_router import users_router
+from routers.web.admin_router import admin_router
 
 
 RELOAD_SERVER = True # True reloads the server after every saved modification
@@ -50,6 +51,7 @@ app.include_router(home_router)
 app.include_router(topics_router)
 app.include_router(invitations_router)
 app.include_router(users_router)
+app.include_router(admin_router)
 
 
 
