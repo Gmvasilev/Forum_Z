@@ -2,6 +2,21 @@
 #Here is pure sql and return a result from sql cursor as a List of tuples with possiblity of minor modification
 from data.database import read_query,insert_query,update_query,delete_query,start_transaction
 
+def get_by_user_id(user_id: int):
+    
+    return read_query(
+        """
+        SELECT
+            content
+        FROM
+            replies
+        WHERE
+            author_id = ?
+        """,
+        (user_id, )
+    )
+    
+
 def get_by_topic(topic_id: int):
     return read_query(
         """

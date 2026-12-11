@@ -11,12 +11,12 @@ from typing import Annotated
 
 
 import models.user_models as u_m
+from models.topic import TopicListQuery
 from routers.api.api_helpers import require_auth, require_admin, require_guest
-from services import users_service, auth_service, invitations_service
+from services import users_service, auth_service, invitations_service, replies_service, topics_service
 from exceptions import app_errors
-from models.invitation import MyInvitation, InvitationListQuery
-from models.topic import Page
 
+from models.invitation import MyInvitation
 
 users_api_router = APIRouter(prefix="/api/users", tags=["Users"])
 
@@ -52,11 +52,21 @@ def top10():
 # -- USER 
 # ----------------------------------------------------------------
 
-#TODO: get_personal_activity   /me/activiry get topics + replies (COULD)
 #TODO: get_user_activity  /{username}/activity get ropics + replies (COULD)
 #TODO: upload profile pic (COULD)
 
-
+@users_api_router.get("/me/activity", response_model = u_m.UserActivity)
+def get_personal_activity(user_data = Depends(require_auth)):
+    
+    user_topics = topics_service.get_all(TopicListQuery(), user_data)
+    user_replies = replies_service.get_user_replies(user_data)
+    
+    return u_m.UserActivity.from_query_result(
+        [item.title for item in user_topics.items],
+        user_replies
+    )
+    
+    
 @users_api_router.get("/me", response_model=u_m.UserFullOut)
 def personal_profile_info(user_data = Depends(require_auth)):
     
@@ -123,10 +133,10 @@ def change_user_role(username: str, new_role: u_m.UserRoleUpdate, user_data=Depe
 # ----------------------------------------------------------------
 
 
-@my_invitations_api_router.get("", response_model= Page[MyInvitation], summary= 'My pending invitations')
-def get_my_invitations(query: Annotated[InvitationListQuery, Query()], user: dict = Depends(require_auth)):
-    """Topics the user is invited to. Newest topics first."""
-    return invitations_service.get_my_invitations(user, query)
+@my_invitations_api_router.get("", response_model= list[MyInvitation], summary= 'My pending invitations')
+def get_my_invitations(user: dict = Depends(require_auth)):
+    """Topics the user is invited to. Newest first."""
+    return invitations_service.get_my_invitations(user)
 
 
 

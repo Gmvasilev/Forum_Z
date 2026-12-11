@@ -1,9 +1,14 @@
 from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, ResourceLockedError
-from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate
+from models.reply import ReplyCreate, ReplyResponse, ReplyUpdate, ReplyOut
 from models.topic import TopicDetail
 from repositories import replies_repository
-from services import topics_service, users_service
+from services import topics_service
 
+def get_user_replies(user: dict)-> list[ReplyOut]:
+    replies = replies_repository.get_by_user_id(user.get("user_id"))
+    
+    return [ReplyOut.from_query_result(reply[0]) for reply in replies]
+    
 
 def get_reply(reply_id: int, user: dict | None = None) -> ReplyResponse | None:
     """None if the reply doesn't exist or its topic is hidden from this user (private topic)."""

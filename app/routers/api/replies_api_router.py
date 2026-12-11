@@ -15,6 +15,7 @@ topic_replies_api_router = APIRouter(prefix="/api/topics/{topic_id}/replies", ta
 
 #/api/topics/{topic_id}/replies 
 
+
 @topic_replies_api_router.get("", response_model=list[ReplyResponse])
 def get_topic_replies(topic_id: int, user: dict | None = Depends(authenticate)):
     return replies_service.get_replies(topic_id, user)
