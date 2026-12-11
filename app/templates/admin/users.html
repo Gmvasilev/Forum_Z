@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Users · Admin{% endblock %}
+
+{% block content %}
+<div class="page page--wide" id="admin-users">
+  <div class="page-head">
+    <div>
+      <span class="badge badge--admin">Admin</span>
+      <h1 class="page-title admin-title">Users</h1>
+    </div>
+    <p class="mono muted">
+      <span data-user-total>{{ users | length }}</span> {{ "user" if users | length == 1 else "users" }}
+      · <span data-blocked-total>{{ blocked_count }}</span> blocked
+    </p>
+  </div>
+
+  <form class="admin-search" action="/admin/users" method="get" role="search">
+    <label class="search admin-search__box">
+      {{ icon("search") }}
+      <span class="sr-only">Search users</span>
+      <input name="q" type="search" value="{{ q }}" placeholder="Search users" maxlength="254" autofocus>
+    </label>
+    <div class="seg" role="radiogroup" aria-label="Search by">
+      {% for value, label in search_fields.items() %}
+      <label class="seg__btn seg__radio">
+        <input type="radio" name="field" value="{{ value }}" {% if value == field %}checked{% endif %}>{{ label }}
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn btn--primary" type="submit">Search</button>
+  </form>
+
+  {% if users %}
+  <div class="user-grid user-grid--head mono" aria-hidden="true">
+    <span>User</span><span>Name · Email</span><span>Role</span><span>Status</span><span class="user-row__access">Access</span>
+  </div>
+
+  {% for account in users %}
+  {% set is_me = account.user_id == me_id %}
+  <div class="user-row{% if account.is_blocked %} is-blocked{% endif %}" data-user-row data-username="{{ account.username }}">
+    <div class="user-grid">
+      <div class="user-row__who">
+        <div class="avatar avatar--sm">{{ account.username | initials }}</div>
+        <div>
+          <b>{{ account.username }}{% if is_me %} <span class="muted user-row__you">(you)</span>{% endif %}</b>
+          <span>Joined {{ account.created_at.strftime("%b %Y") }}</span>
+        </div>
+      </div>
+      <div>
+        <span class="user-row__name">{{ account.first_name }} {{ account.last_name }}</span>
+        <span class="user-row__email">{{ account.email }}</span>
+      </div>
+      <div>
+        {% if is_me %}
+        {#- Your own row is read-only (frontend rule: the backend would let you demote yourself) -#}
+        <span class="badge badge--admin">{{ account.role }}</span>
+        {% else %}
+        <div class="seg seg--sm" role="group" aria-label="Role of {{ account.username }}">
+          <button class="seg__btn{% if account.role == 'user' %} is-active{% endif %}" type="button" data-role="user"
+                  aria-pressed="{{ 'true' if account.role == 'user' else 'false' }}">User</button>
+          <button class="seg__btn{% if account.role == 'admin' %} is-active{% endif %}" type="button" data-role="admin"
+                  aria-pressed="{{ 'true' if account.role == 'admin' else 'false' }}">Admin</button>
+        </div>
+        {% endif %}
+      </div>
+      <div data-status>
+        {% if account.is_blocked %}
+        <span class="pill pill--danger pill--dot">Blocked</span>
+        {% else %}
+        <span class="pill pill--accent pill--dot">Active</span>
+        {% endif %}
+      </div>
+      <div class="user-row__access">
+        {% if is_me %}
+        <span class="muted" aria-label="No actions on your own account">—</span>
+        {% else %}
+        <button class="btn btn--sm {{ 'btn--ghost' if account.is_blocked else 'btn--danger-outline' }}" type="button"
+                data-block="{{ 'false' if account.is_blocked else 'true' }}">{{ "Unblock" if account.is_blocked else "Block" }}</button>
+        {% endif %}
+      </div>
+    </div>
+    <p class="field__error user-row__error" data-error role="alert" hidden></p>
+  </div>
+  {% endfor %}
+
+  <p class="admin-note">{{ icon("info") }} Blocked users can still log in and read, but can't create topics or reply.</p>
+
+  {% else %}
+  <div class="empty-state empty-state--compact">
+    <div class="empty-state__icon">{{ icon("users") }}</div>
+    <h2>No users found</h2>
+    <p>Nobody matches “{{ q }}” in {{ search_fields[field] | lower }}.</p>
+    <a class="btn btn--ghost" href="/admin/users">Show all users</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/admin_users.js"></script>{% endblock %}

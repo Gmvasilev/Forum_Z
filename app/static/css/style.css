@@ -740,3 +740,19 @@ a.chip, a.seg__btn { display: inline-flex; align-items: center; }
 .settings-actions__error { margin: 0 auto 0 0; }
 .deactivate-confirm { margin-top: 0; padding: 18px; font-size: 14px; }
 .deactivate-confirm b { color: var(--text); }
+
+/* Admin: users */
+.admin-title { margin-top: 12px; }
+.admin-search { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.admin-search__box { flex: 1; min-width: 220px; width: auto; height: 46px; }
+.admin-search .seg { height: 46px; }
+.admin-search .btn { height: 46px; }
+.seg__radio { display: inline-flex; align-items: center; height: 38px; }
+.seg__radio input { position: absolute; opacity: 0; pointer-events: none; }
+.seg__radio:has(input:checked) { background: var(--seg-on); color: var(--text); }
+.seg__radio:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.user-row__name { display: block; }
+.user-row__you { font-weight: 400; font-size: 13px; }
+.user-row__error { margin-top: 6px; text-align: right; }
+.admin-note { display: flex; align-items: center; gap: 8px; margin-top: 24px; font-size: 13.5px; color: var(--text-3); }
+@media (max-width: 860px) { .admin-search .seg { display: none; } }
