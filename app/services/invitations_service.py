@@ -2,20 +2,20 @@ from exceptions.app_errors import RefferenceNotFoundError, AuthorizationError, I
     UniqueConstraintError
 from models.invitation import TopicInviteRequest, InvitationResponse, InvitationAnswerRequest, MyInvitation, \
     InvitationStatus, InvitationListQuery
-from models.topic import StoredTopic, Page
+from models.topic import TopicDetail, Page
 from repositories import users_repository, invitations_repository
 from services import topics_service, users_service
 
 
-def _can_manage(topic: StoredTopic, user: dict | None) -> bool:
+def _can_manage(topic: TopicDetail, user: dict | None) -> bool:
     """Any admin, or the topic's author if not blocked."""
     return user is not None and (
         user["role"] == "admin"
-        or (user["user_id"] == topic.author_id and not user["is_blocked"])
+        or (user["user_id"] == topic.author.user_id and not user["is_blocked"])
     )
 
 
-def _ensure_can_manage(topic: StoredTopic, user: dict | None) -> None:
+def _ensure_can_manage(topic: TopicDetail, user: dict | None) -> None:
     # The role and the blocked flag come from the database, never from the token.
     if not _can_manage(topic, users_service.load_user(user)):
         raise AuthorizationError("Only the author of the topic or an admin can manage its invitations.")
@@ -49,7 +49,7 @@ def invite_user(topic_id: int, user: dict | None, data: TopicInviteRequest) -> I
         raise InvalidInputError(f"User {data.username} does not exist.")
     invitee_id = invitee[0]
 
-    if invitee_id == topic.author_id:
+    if invitee_id == topic.author.user_id:
         raise InvalidInputError("The author of a topic cannot be invited to it.")
 
     existing = invitations_repository.get_invitation(topic_id, invitee_id)
