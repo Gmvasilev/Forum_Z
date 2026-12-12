@@ -1,5 +1,5 @@
 from exceptions.app_errors import AuthorizationError, RefferenceNotFoundError, InvalidInputError
-from models.topic import TopicCreate, TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate
+from models.topic import TopicCreate, TopicDetail, TopicListItem, TopicListQuery, Page, StoredTopic, TopicUpdate, PublicTopic
 from repositories import topics_repository, replies_repository
 from services import users_service
 
@@ -85,6 +85,14 @@ def get_all(query: TopicListQuery, user: dict | None = None) -> Page[TopicListIt
         limit = query.limit,
     )
 
+def get_topics_by_author(author_id: int):
+    
+    res = topics_repository.get_all_by_author(author_id)
+    
+    if not res or not res[0]:
+        return None
+    
+    return [PublicTopic.from_query_result(*t) for t in res]
 
 def get_topic(topic_id: int, user: dict | None = None) -> TopicDetail | None:
 

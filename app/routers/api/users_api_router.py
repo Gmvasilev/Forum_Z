@@ -11,7 +11,7 @@ from typing import Annotated
 
 
 import models.user_models as u_m
-from models.topic import TopicListQuery
+from models.topic import PublicTopic
 from routers.api.api_helpers import require_auth, require_admin, require_guest
 from services import users_service, auth_service, invitations_service, replies_service, topics_service
 from exceptions import app_errors
@@ -56,13 +56,13 @@ def top10():
 #TODO: upload profile pic (COULD)
 
 @users_api_router.get("/me/activity", response_model = u_m.UserActivity)
-def get_personal_activity(user_data = Depends(require_auth)):
+def get_personal_activity(user_data: dict | None = Depends(require_auth)):
     
-    user_topics = topics_service.get_all(TopicListQuery(), user_data)
+    user_topics = topics_service.get_topics_by_author(user_data.get("user_id"))
     user_replies = replies_service.get_user_replies(user_data)
     
     return u_m.UserActivity.from_query_result(
-        [item.title for item in user_topics.items],
+        user_topics,
         user_replies
     )
     
