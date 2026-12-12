@@ -1,0 +1,83 @@
+
+name: Forum Z CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forum-z-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: rootpassword
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.3'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libmariadb-dev mariadb-client
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Create CI environment
+        run: |
+          cat > .env << 'EOF'
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASSWORD=rootpassword
+          DB_NAME=forum_z_db
+          SECRET_KEY=ci-test-secret-key
+          ALGORITHM=HS256
+          ACCESS_TOKEN_EXPIRE_MINUTES=30
+          REFRESH_TOKEN_EXPIRE_SECONDS=2592000
+          EOF
+
+      - name: Initialize database
+        run: |
+          mariadb --show-warnings \
+            --abort-source-on-error \
+            -h 127.0.0.1 \
+            -P 3306 \
+            -u root \
+            -prootpassword \
+            < build_sql/db_build_script.sql
+
+      - name: Run unit tests
+        run: |
+          python -m unittest discover \
+            -s tests \
+            -p "test*.py" \
+            -v
