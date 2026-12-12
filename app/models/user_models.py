@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from models.reply import ReplyOut
-
+from models.topic import PublicTopic
 
 
 # ------------------------------------------------------------------------
@@ -235,7 +235,7 @@ class UserFullOut(UserIdMixin):
     
 
 class UserActivity(BaseModel):
-    topics: list[str]
+    topics: list[PublicTopic]
     replies: list[ReplyOut]
     
     @classmethod
