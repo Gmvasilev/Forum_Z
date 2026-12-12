@@ -29,6 +29,7 @@ Follow these steps to set up and run the application:
 1. **Download the project**
 
    ```bash
+   # Clone the repository and navigate to the project directory:Face
    git clone https://github.com/Gmvasilev/Forum_Z
    cd Forum_Z
    ```
@@ -36,15 +37,20 @@ Follow these steps to set up and run the application:
 2. **Install what the project needs**
 
    ```bash
+   # (Recommended) Create and activate a virtual environment:
+   # Creation
    python -m venv .venv
 
-   # Windows
+    #Activation
+
+   # Windows (Command Prompt):
    .venv\Scripts\activate
 
    # macOS / Linux
    source .venv/bin/activate
 
    pip install -r requirements.txt
+
    ```
 
 3. **Set up the database**
@@ -52,9 +58,9 @@ Follow these steps to set up and run the application:
    Open a database tool such as HeidiSQL and run these two files in order:
 
    1. `build_sql/db_build_script.sql` (creates the database)
-   2. `build_sql/db_seed_script.sql` (adds sample data)
+   2. `build_sql/pdb_seed_script.sql` (adds sample data)
 
-   To try the app, log in as `bigboss` (an admin) with the password `Password123!`.
+   To try the app, log in as `bigboss` (an admin) with the password `password`.
 
 4. **Add your settings**
 
