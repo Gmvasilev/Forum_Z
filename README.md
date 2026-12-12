@@ -60,8 +60,6 @@ Follow these steps to set up and run the application:
    1. `build_sql/db_build_script.sql` (creates the database)
    2. `build_sql/pdb_seed_script.sql` (adds sample data)
 
-   To try the app, log in as `bigboss` (an admin) with the password `password`.
-
 4. **Add your settings**
 
    Make a copy of the example settings file:
