@@ -46,6 +46,7 @@ class CountActiveUsersTests(UsersServiceTestCase):
 class CreateTests(UsersServiceTestCase):
 
     def test_inserts_user_and_returns_new_id_with_zero_rating(self):
+        self.repository.is_user_data_taken.return_value = False
         self.repository.insert.return_value = 5
         user = UserIn(first_name="Joshua", last_name="Bolduin", username=USERNAME,
                       email="zoomer123@abv.bg", password="StrongPassword123!")
