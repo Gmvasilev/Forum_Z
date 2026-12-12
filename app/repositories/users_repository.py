@@ -64,6 +64,7 @@ def insert(user_data: dict[str, Any]):
 
 
 def is_user_data_taken(username: str, email: str) -> bool:
+    """ Checks user table unique constraints, values already exists ? """
     
     return exists_query(
         """
@@ -105,8 +106,12 @@ def get_user_by_username(username: str) -> tuple:
     return user_row[0]
 
 
-def get_user_full_by_username(username: str) -> tuple:
-    
+def get_user_full_by_username(username: str) -> tuple | None:
+    """
+    Search user by username.\n
+    Returns (user_id, first_name, last_name, email, user_role, created_at, is_blocked, is_confirmed)\n
+    Or returns None if not found\n
+    """
     result = read_query(
         """
         SELECT
@@ -133,7 +138,8 @@ def get_user_full_by_username(username: str) -> tuple:
 
 
 def get_status(user_id: int) -> tuple | None:
-
+    """Returns (user_role: str, is_blocked: bool)"""
+    
     result = read_query(
         """
         SELECT
@@ -155,7 +161,8 @@ def get_status(user_id: int) -> tuple | None:
 
 
 def count_active_users() -> int:
-    """"""
+    """Returns count of actuall users.
+    Soft deleted users are skipped."""
     return read_query(
         """
         SELECT
@@ -197,6 +204,10 @@ def get_user_leaderboard_data() -> list[tuple]:
 
 
 def update_user_by_username(username: str, changes: dict):
+    """
+    Param[1]: changes-  dict keys should be actual database columns names from users.
+    """
+    
     
     if not changes:
         return False

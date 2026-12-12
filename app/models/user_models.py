@@ -13,6 +13,8 @@ from pydantic import (
     field_validator
 )
 
+from models.reply import ReplyOut
+
 
 
 # ------------------------------------------------------------------------
@@ -101,7 +103,7 @@ class UserIn(BaseModel):
     username: Username
     email: Email
     password: PasswordCreate
-    #todo add password_confirm checked in the front end
+    #password_confirm checked in the front end
     
     
 class UserUpdate(BaseModel):
@@ -231,8 +233,19 @@ class UserFullOut(UserIdMixin):
         )
         
     
-    
 
+class UserActivity(BaseModel):
+    topics: list[str]
+    replies: list[ReplyOut]
+    
+    @classmethod
+    def from_query_result(cls, topics: list[str], replies: list[str]):
+        return cls(
+            topics = topics,
+            replies = replies
+        )
+    
+    
 # class UserWithPostsOut(UserRatingOut):
 #     posts_ids: list[int] #TODO: list of Posts with id + title
 

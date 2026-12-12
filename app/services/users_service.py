@@ -63,6 +63,7 @@ def get_user_fullinfo(user_data: dict):
     
     return UserFullOut.from_query_result(*row)
 
+
 #= test cases: (user not found , wrong_password, blank update fields)
 def update_user(username: str, update_data: UserUpdate):
     
@@ -72,16 +73,19 @@ def update_user(username: str, update_data: UserUpdate):
         *users_repository.get_user_full_by_username(username)
     )
     
+    
 #= test cases: (user not found)
 def deactivate_user(username: str):
     
     if not users_repository.deactivate_user(username):
         raise RefferenceNotFoundError(f"Couldn't delete user {username}.")
     
+    
 #= test cases (user not found, setting the correct status, not chaning the status when its the same)
 def set_user_blocked_status(username: str, is_blocked: bool):
     if not users_repository.set_user_is_blocked(username, is_blocked):
         raise RefferenceNotFoundError(f"User \"{username}\" not found. Blocking user failed.")
+
 
 #= test cases (user not found , setting the correct role, not chaning the role when its the same)
 def set_user_role(username: str, role: str):
@@ -98,8 +102,8 @@ def _calculate_rating(likes: int, dislikes: int) -> float:
 
     return round((likes / total) * math.sqrt(total), 2)
     
-def get_all_users(user_data: dict):
-    result = users_repository.search_users(user_data)
+def get_all_users(search_data: dict):
+    result = users_repository.search_users(search_data)
 
     return [
         UserFullOut.from_query_result(
