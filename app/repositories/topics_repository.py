@@ -40,6 +40,25 @@ _UPDATABLE_COLUMNS = ("title", "content", "category_id")
 # Reads
 #-----------------------------------------------------------------------------------------------------------------------
 
+def get_all_by_author(author_id: int):    
+
+    return read_query(
+        """
+        SELECT
+            title,
+            content
+        FROM
+            topics
+        WHERE
+            author_id = ?
+        """,
+        (author_id,)
+    )
+    
+    
+    
+    
+
 def get_all(query: TopicListQuery, user_id: int | None, is_admin: bool) -> tuple[list[tuple], int]:
 
     where, params = _build_where(query, user_id, is_admin)

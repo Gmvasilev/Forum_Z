@@ -150,4 +150,16 @@ class Page(BaseModel, Generic[T]):
     total: int = Field(ge=0)
     page: int = Field(ge=1)
     limit: int = Field(ge=1)
-
+    
+    
+class PublicTopic(BaseModel):
+    topic: TopicTitle
+    content: TopicContent
+    
+    @classmethod
+    def from_query_result(cls, topic: str, content: str):
+        return cls(
+            topic = topic,
+            content = content
+        )
+    

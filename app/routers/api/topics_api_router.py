@@ -2,11 +2,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from starlette import status
 from models.topic import Page, TopicListItem, TopicDetail, TopicListQuery, TopicCreate, TopicUpdate, TopicLockRequest, \
-     TopicVisibilityRequest, BestReplyRequest
+    TopicVisibilityRequest, BestReplyRequest
+     
 from routers.api.api_helpers import require_admin, require_auth, require_not_blocked
+from routers.router_helpers import authenticate
 from services import topics_service, invitations_service
 from models.invitation import InvitationResponse, TopicInviteRequest, InvitationAnswerRequest, InvitationListQuery
-
+from exceptions.app_errors import AuthenticationError
 
 
 # /api/topics/{topic_id}
@@ -18,14 +20,19 @@ invitations_api_router = APIRouter(prefix= '/api/topics/{topic_id}/invitations',
 #----- Topics ----------------------------------------------------------------------------------------------------------
 
 @topics_api_router.get("", response_model=Page[TopicListItem])
-def list_topics(query: Annotated[TopicListQuery, Query()], user: dict = Depends(require_auth)):
-    return topics_service.get_all(query, user)
+def list_topics(query: Annotated[TopicListQuery, Query()], user: dict = Depends(authenticate)):
+    
+    topics = topics_service.get_all(query, user)
+    
+    if user is None: 
+        if query.page > 1:
+            raise AuthenticationError("To see more of the page topics log in.")
+    return topics
 
 
 @topics_api_router.get("/{topic_id}", response_model=TopicDetail)
-def get_topic(topic_id: int, user: dict = Depends(require_auth)):
-    topic = topics_service.get_topic(topic_id, user)
-    return topic
+def get_topic(topic_id: int, user: dict = Depends(authenticate)):
+    return topics_service.get_topic(topic_id, user)
 
 
 @topics_api_router.post("", response_model=TopicDetail, status_code=status.HTTP_201_CREATED)

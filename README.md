@@ -110,5 +110,5 @@ For further information, please feel free to contact us.
 | Authors | Emails | GitHub |
 | ------ | ------ | ------ |
 | Georgi Vasilev | gm.vasilev02@gmail.com | [Gmvasilev](https://github.com/Gmvasilev) |
-| Pavel Shahov | pavel.k.shahov@gmail.com | [usrname](link) |
+| Pavel Shahov | pavel.k.shahov@gmail.com | [usrname](https://github.com/shavelpahov-creator) |
 | Tsvetelin Istatkov | c.istatkov@gmail.com | [ITsvqt](https://github.com/ITsvqt) |
