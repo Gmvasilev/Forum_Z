@@ -291,8 +291,8 @@ def search_users(search_data: dict):
     for column, value in search_data.items():
         where_parts.append(f"{column} LIKE ?")
         params.append(f"%{value}%")
-        
-    where_clause =  f"WHERE  {' AND '.join(where_parts) }" if where_parts else ""
+            
+    where_clause =  f"WHERE is_deactivated = FALSE {'AND' if where_parts else ""}{' AND '.join(where_parts) }"
 
     return read_query(
         f"""
