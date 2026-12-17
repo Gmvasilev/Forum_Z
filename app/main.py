@@ -27,7 +27,7 @@ DEBUG = False
 if DEBUG:
     import debugpy
 
-
+aaa
 app = FastAPI(title="Forum Z")
 register_api_exception_handlers(app)
 
